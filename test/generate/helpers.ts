@@ -146,6 +146,7 @@ export function fakeValues(): Record<string, string> {
     "design_feature_doc",
     "design_doc_dir",
     "adr_dir",
+    "adr_answer_placement",
     "testing_docs_dir",
     "prototype_dir",
     "api_spec_doc",

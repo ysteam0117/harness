@@ -27,6 +27,7 @@ import {
 } from "../versions/status-review.js";
 
 import { approvalSettingLines } from "./status-approval.js";
+import { decisionStatusLines } from "./status-decisions.js";
 
 export interface StatusDeps {
   cwd: string;
@@ -121,7 +122,7 @@ function listLines(paths: string[]): string[] {
   return paths.map((p) => `  - ${p}`);
 }
 
-/** harness status（F-27）：ハーネスのバージョン・変更点・プロジェクトの状態・Claude Code の承認設定を表示する */
+/** harness status（F-27）：版、変更点、プロジェクトの状態、回答の照合、Claude Code の承認設定を表示する */
 export async function runStatus(
   options: StatusOptions,
   deps: StatusDeps,
@@ -149,14 +150,15 @@ export async function runStatus(
     throw e;
   }
 
-  // 最新の版・登録情報と承認設定を並行して調べる。各情報を取得できなくても、終了コードは0。
+  // 各照会で取得できない情報があっても、それぞれの結果を表示して終了コードは0。
   if (recorded !== undefined) deps.stderr("登録情報（npm・Node.js）を確かめています…\n");
-  const [latest, survey, approvalLines] = await Promise.all([
+  const [latest, survey, approvalLines, decisionLines] = await Promise.all([
     fetchLatestVersion((deps.repository ?? readOwnRepository)(), deps.runGh ?? defaultRunGh),
     recorded === undefined
       ? Promise.resolve(undefined)
       : surveyRegistry(recorded, deps.fetch ?? globalThis.fetch),
     approvalSettingLines(fs, root, deps.homeDirectory ?? homedir),
+    recorded === undefined ? [] : decisionStatusLines(fs, root, recorded.answers),
   ]);
 
   const lines: string[] = [];
@@ -217,6 +219,8 @@ export async function runStatus(
       lines.push(...formatRangeCandidates(survey.ranges, survey.review));
     }
 
+    lines.push("", ...decisionLines);
+
     const newer =
       semver.gt(installed, recorded.harnessVersion) ||
       (latest.ok && semver.gt(latest.version, recorded.harnessVersion));
@@ -243,7 +247,9 @@ export async function runStatus(
 
 export function statusCommand(deps: Partial<StatusDeps> = {}): Command {
   return new Command("status")
-    .description("ハーネスのバージョン・主な変更点・Claude Code の承認設定を表示する")
+    .description(
+      "ハーネスのバージョン・主な変更点・設計判断と回答の照合・Claude Code の承認設定を表示する",
+    )
     .option("--dir <フォルダ>", "プロジェクトのフォルダ（既定は作業中のフォルダ）")
     .action(async (options: StatusOptions) => {
       const outcome = await runStatus(options, {

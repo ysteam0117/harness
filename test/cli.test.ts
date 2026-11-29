@@ -208,7 +208,8 @@ describe("#30 AC-1: コマンドの説明の文と使い方の行（F-28）", ()
   const descriptions: Record<string, string> = {
     create: "質問に答えて、プロジェクトを生成する",
     update: "生成済みのプロジェクトに、新しいハーネスを反映する",
-    status: "ハーネスのバージョン・主な変更点・Claude Code の承認設定を表示する",
+    status:
+      "ハーネスのバージョン・主な変更点・設計判断と回答の照合・Claude Code の承認設定を表示する",
   };
 
   for (const [name, text] of Object.entries(descriptions)) {
