@@ -185,6 +185,59 @@ function outside(dir: string, rel: string): [Buffer, Buffer] {
   return [b.subarray(0, s), b.subarray(e)];
 }
 
+it.each(["github", "local"])(
+  "F-27 C-35 #109 AC-3: %s の adopt と update は既存の ADR 配置・文書・印の外を保つ",
+  async (repository) => {
+    const custom = "docs/decisions/0001-auth.md";
+    const adr = "# 合意した認証\n\n- 状態：採用\n- ハーネスの回答：`auth=app`\n";
+    const process = ".claude/skills/implementation-process/SKILL.md";
+    const agent = ".claude/agents/doc-writer.md";
+    const personal = "# 利用者の文書の担当\n";
+    const dir = await adoptedApp(
+      (root) => {
+        write(root, custom, adr);
+        write(root, agent, personal);
+        write(root, "docs/requirements.md", "# 利用者の要件\n");
+      },
+      true,
+      {
+        repository,
+        ...(repository === "local" ? { visibility: "private", check_location: "local" } : {}),
+      },
+    );
+    write(dir, process, "# 利用者が編集した Skill\n");
+    const before = outside(dir, "AGENTS.md");
+    const update = updateSetup(dir);
+    expect((await runUpdate({ yes: true }, update.deps)).exitCode, update.err()).toBe(0);
+    expect(blockBody(read(dir, "AGENTS.md"))).toContain("認証・アップロードの決定の記録や照合");
+    expect(outside(dir, "AGENTS.md")).toEqual(before);
+    expect(read(dir, process)).toBe("# 利用者が編集した Skill\n");
+    expect(read(dir, `${process}.harness-new`)).toContain(
+      "ADR の移動やフォルダの新設は利用者が決める",
+    );
+    expect(read(dir, agent)).toBe(personal);
+    expect(exists(dir, `${agent}.harness-new`)).toBe(false);
+    expect(readConfig(dir).managed_files[agent]).toBeUndefined();
+    expect(read(dir, custom)).toBe(adr);
+    expect(read(dir, "docs/requirements.md")).toBe("# 利用者の要件\n");
+    expect(exists(dir, "docs/adr")).toBe(false);
+    const lines: string[] = [];
+    const status = await runStatus(
+      {},
+      {
+        cwd: dir,
+        homeDirectory: () => dir,
+        stdout: (line) => lines.push(line),
+        stderr: () => undefined,
+        repository: () => undefined,
+        fetch: async () => new Response(null, { status: 404 }),
+      },
+    );
+    expect(status.exitCode).toBe(0);
+    expect(lines.join("")).toContain("auth：記録は oidc。明示なしで未照合。");
+  },
+);
+
 describe("#16 AC-1: adopt したアプリの update は、印の中だけを更新する", () => {
   it("#16 LF：印の外のバイト列が同じで、中だけが新しい。mode: adopt・marked_files が残り、指紋が新しい本文の指紋", async () => {
     const dir = await adoptedApp();

@@ -92,6 +92,50 @@ it("F-24 F-27 #101 AC-2: create の更新で管理する例のテストと Skill
   expect(readConfig(dir).managed_files[example]).toBe(fingerprint(read(dir, example)));
 });
 
+it("F-27 C-35 #109 AC-3: create の更新で管理する指示が届き、ADR・ひな形・要件と回答は保つ", async () => {
+  const dir = await freshProject();
+  const process = ".claude/skills/implementation-process/SKILL.md";
+  const agent = ".claude/agents/doc-writer.md";
+  const agents = "AGENTS.md";
+  const adr = "docs/adr/0001-auth.md";
+  const docs = [adr, "docs/adr/0000-template.md", "docs/requirements.md"];
+  const old = "古い指示\n";
+  const edited = "利用者が編集した担当の指示\n";
+  for (const file of [process, agent, agents]) simulateOldVersion(dir, file, old);
+  write(dir, agent, edited);
+  write(dir, adr, "# 認証を採用\n\n- 状態：採用\n- ハーネスの回答：`auth=app`\n");
+  write(dir, docs[1]!, "# プロジェクトの ADR ひな形\n");
+  const before = docs.map((file) => read(dir, file));
+  const answers = readConfig(dir).answers;
+  const first = updateSetup(dir, { [`update_conflict:${agent}`]: ["keep"] }, { interactive: true });
+  expect((await runUpdate({}, first.deps)).exitCode, first.err()).toBe(0);
+  expect(first.prompter.notes.find((text) => text.startsWith(`差分：${agent}`))).toContain(
+    "合意済みの認証・アップロード",
+  );
+  expect(read(dir, agents)).toContain("認証・アップロードの決定の記録や照合");
+  expect(read(dir, process)).toContain("- ハーネスの回答：`auth=oidc`");
+  const second = updateSetup(dir);
+  expect((await runUpdate({ yes: true }, second.deps)).exitCode, second.err()).toBe(0);
+  expect(read(dir, agent)).toBe(edited);
+  expect(read(dir, `${agent}.harness-new`)).toContain("合意済みの認証・アップロード");
+  expect(docs.map((file) => read(dir, file))).toEqual(before);
+  expect(readConfig(dir)).toMatchObject({ mode: "update", answers });
+  const lines: string[] = [];
+  const status = await runStatus(
+    {},
+    {
+      cwd: dir,
+      homeDirectory: () => dir,
+      stdout: (line) => lines.push(line),
+      stderr: () => undefined,
+      repository: () => undefined,
+      fetch: async () => new Response(null, { status: 404 }),
+    },
+  );
+  expect(status.exitCode).toBe(0);
+  expect(lines.join("")).toContain("auth：記録は oidc。記録と相違（app：ADR 0001）。");
+});
+
 it("F-27 F-28 #103 AC-2: 過去の採用版と依存ファイルを保持して更新を案内する", async () => {
   const dir = await freshProject({
     backend: "hono",

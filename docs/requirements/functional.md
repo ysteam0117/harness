@@ -394,7 +394,7 @@ knowledge/
 
 | Skill | 含める共通仕様 | 主に読む役割 |
 | --- | --- | --- |
-| 実装の進め方 | [C-76](common/workflow.md#c-76)・[C-66](common/workflow.md#c-66)・[C-33](common/workflow.md#c-33)・[C-34](common/workflow.md#c-34)・[C-35](common/workflow.md#c-35)・[C-07](common/workflow.md#c-07)・[C-81](common/workflow.md#c-81) | 統括（要件定義・Issueへの分割・Issueの実装を始めるとき） |
+| 実装の進め方 | [C-76](common/workflow.md#c-76)・[C-66](common/workflow.md#c-66)・[C-33](common/workflow.md#c-33)・[C-34](common/workflow.md#c-34)・[C-35](common/workflow.md#c-35)・[C-07](common/workflow.md#c-07)・[C-81](common/workflow.md#c-81) | 統括（要件定義・Issueへの分割・Issueの実装を始めるとき）、認証・アップロードの決定の記録や照合に関わる担当 |
 | バックエンド | [C-03](common/backend.md#c-03)・[C-04](common/backend.md#c-04)・[C-10](common/backend.md#c-10)・[C-30](common/backend.md#c-30)・[C-31](common/backend.md#c-31)・[C-37](common/backend.md#c-37)・[C-64](common/backend.md#c-64)・[C-65](common/backend.md#c-65)・[C-74](common/backend.md#c-74)・[C-57](common/design-principles.md#c-57) | 計画・実装・コードレビュー |
 | フロントエンド | [C-06](common/frontend.md#c-06)・[C-43](common/frontend.md#c-43)〜[C-52](common/frontend.md#c-52)・[C-54](common/frontend.md#c-54)・[C-55](common/frontend.md#c-55)・[C-77](common/frontend.md#c-77)・[C-57](common/design-principles.md#c-57) | 計画・実装・コードレビュー |
 | テスト | [C-24](common/quality-test.md#c-24)〜[C-26](common/quality-test.md#c-26)・[C-69](common/quality-test.md#c-69)・[C-70](common/quality-test.md#c-70)・[C-60](common/quality-test.md#c-60)・[C-61](common/quality-test.md#c-61)・[C-79](common/quality-test.md#c-79)・[C-82](common/quality-test.md#c-82)・[C-52](common/frontend.md#c-52) | テスト・品質チェック（ほかの役割もテストを計画・作成・レビュー・検証するとき） |
@@ -725,7 +725,10 @@ CLIは、生成するプロジェクトに次を出力する。
 
 ### 更新があることを知る
 
-- CLIに「状態の確認」のコマンドを用意する（例：`npx <ハーネス> status`）。インストール済み・最新のバージョン、主な変更点、Claude Code の承認設定を表示する。管理記録があればプロジェクトのバージョンと状態も表示する
+- CLIに「状態の確認」のコマンドを用意する（例：`npx <ハーネス> status`）。インストール済み・最新のバージョン、主な変更点、Claude Code の承認設定を表示する。管理記録があればプロジェクトのバージョンと状態、設計判断と回答の照合も表示する
+- 設計判断と回答の照合では、`answers` の `auth`・`file_upload` を、`docs/adr/` 直下の番号 `0001`〜`9999` の採用済み ADR（[C-35](common/workflow.md#c-35)）に明示された項目と比べる。未定・未記録、明示が無い項目の未照合、記録との相違、ADR 同士の相違を知らせる。一致は明示した行についてだけ示し、確認できない候補があれば一致を確定せず、確認できた相違を表示する
+  - リンクをたどらず、照合できない文書は定型の文で知らせる。本文・ファイル名の内容・未検証の値・例外の本文・絶対パスは表示しない。回答や ADR に書き込まず、照合によって終了コードを変えない
+  - 採用した行の書き方と担当の分担は Skill「実装の進め方」に置く。`adopt` では既存の ADR の配置を使う。利用者が要件・回答・ADR を確認する際の情報として表示する
 - Claude Code の承認設定は、対象の `.claude/settings.local.json`、`.claude/settings.json`、標準の利用者設定 `~/.claude/settings.json` の `permissions.defaultMode` を読む。管理記録の無いフォルダでも、`auto`・`acceptEdits`・`bypassPermissions` の記載や読み取れない設定を知らせる。実際の起動モードは、版・設定や起動方法で変わる。起動時のモードを利用者が画面で確かめるよう案内する（[C-75](common/design-principles.md#c-75)）
   - 端末・VS Code では、版や条件によっては未設定でも auto で始まることを共通表示する。VS Code の初期モード設定や前回の選択は対象外と伝える
   - 診断の出力は標準表記と定型の文を使う。リンクをたどらず、ファイルの本文・例外の本文・利用者の絶対パスは出さない。設定を書き換えず、承認設定の診断によって終了コードは変更しない
@@ -750,7 +753,7 @@ CLIは、生成するプロジェクトに次を出力する。
 | --- | --- |
 | `harness create` | 質問に答えて、プロジェクトを生成する（[F-01](#f-01)） |
 | `harness update` | 生成済みのプロジェクトに、新しいハーネスを反映する（[F-27](#f-27)） |
-| `harness status` | ハーネスのバージョン・主な変更点・Claude Code の承認設定を表示する（[F-27](#f-27)） |
+| `harness status` | ハーネスのバージョン・主な変更点・設計判断と回答の照合・Claude Code の承認設定を表示する（[F-27](#f-27)） |
 | `harness adopt` | 既存のプロジェクトに、ハーネスを導入する（[F-29](#f-29)） |
 
 - `--answers <YAMLファイル>`を付けると、質問に答えずに、ファイルの回答で生成する。同じ回答で何度でも同じ結果になることの確認と、CLI自体のテストに使う
@@ -803,7 +806,7 @@ harness create
 ```
 
 - 普段使うコマンド（`harness`）・手順書・ハーネスの中には、個人のアカウント名を入れない。配布の場所は組織の名前（ysteam0117）で示す
-- 新しいハーネスを使うときは、同じインストールのコマンドをもう一度実行する。`harness status`で新しいバージョンの有無と Claude Code の承認設定を確かめられる
+- 新しいハーネスを使うときは、同じインストールのコマンドをもう一度実行する。`harness status`で新しいバージョンの有無と Claude Code の承認設定を確かめられる。管理記録があれば設計判断と回答の照合も表示する
 - `harness status`は、最新のバージョンを`ysteam0117/harness`のReleaseから調べる。環境変数`HARNESS_REPOSITORY`で参照先を変更できる
 
 ## 対話の質問順（案）

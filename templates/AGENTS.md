@@ -192,7 +192,7 @@ Skillの置き場所：Claude Codeは`.claude/skills/<フォルダ>/`、Codexは
 
 | Skill | フォルダ | 読み込むとき |
 | --- | --- | --- |
-| 実装の進め方 | `implementation-process` | 要件定義・Issueへの分割・Issueの実装を始めるとき |
+| 実装の進め方 | `implementation-process` | 要件定義・Issueへの分割・Issueの実装を始めるとき、認証・アップロードの決定の記録や照合に関わるとき |
 | バックエンド | `backend` | バックエンドの設計・実装・レビュー、DB・トランザクション・バッチ処理、外部APIの呼び出し |
 | フロントエンド | `frontend` | フロントエンドの設計・実装・レビュー、API通信（Axios） |
 | テスト | `testing` | テストの作成・実行、テスト環境の構築と後始末、E2Eの不具合調査、外部APIのモック |

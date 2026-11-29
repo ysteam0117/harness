@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const read = (file: string): string =>
   readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const description = "ハーネスのバージョン・主な変更点・Claude Code の承認設定を表示する";
+const description =
+  "ハーネスのバージョン・主な変更点・設計判断と回答の照合・Claude Code の承認設定を表示する";
 const oldDescription = "今のハーネスのバージョン・最新のバージョン・主な変更点を表示する";
 
 describe("F-27 F-28 C-75 C-66 #99 AC-4: 利用と更新の説明", () => {
