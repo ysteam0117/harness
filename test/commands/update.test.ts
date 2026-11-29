@@ -136,6 +136,67 @@ it("F-27 C-35 #109 AC-3: create の更新で管理する指示が届き、ADR・
   expect(lines.join("")).toContain("auth：記録は oidc。記録と相違（app：ADR 0001）。");
 });
 
+it.each([
+  { repository: "github", check_location: "github_actions", scope: "必須の全体確認をCIで行う" },
+  { repository: "github", check_location: "both", scope: "手元とCIの両方で全体確認を行う" },
+  { repository: "local", check_location: "local", scope: "手元で全体確認を行う" },
+])(
+  "C-80 C-61 F-27 #111 AC-3 AC-5: $check_location の更新で利用者の文書を保ち全体確認の場所を照合する",
+  async ({ repository, check_location, scope }) => {
+    const dir = await freshProject({
+      repository,
+      check_location,
+      ...(repository === "local" ? { visibility: "private" } : {}),
+    });
+    const rules = "docs/project-rules.md";
+    const adr = "docs/adr/0001-quality.md";
+    const agent = ".claude/agents/quality-checker.md";
+    const custom =
+      "# 検証の決まり\n\n- 手元は影響範囲、全体は CI\n- 重い検証は直列、上限は20分、結果は検証記録に保存\n- 実行時間・待機時間・使用量は分けて記録\n";
+    const previousException =
+      "# 以前の確認手順\n\n- 状態：採用\n\n手元の秘密情報の全範囲確認は CI で代える。\n";
+    const editing = "# 利用者が編集した品質チェックの指示\n";
+    const before = readConfig(dir).answers;
+    const policy = "F-16 で選んだ全体確認の場所と食い違う";
+
+    write(dir, rules, custom);
+    write(dir, adr, previousException);
+    simulateOldVersion(dir, "AGENTS.md", "# 以前の作業の指示\n");
+    simulateOldVersion(dir, agent, "# 以前の品質チェックの指示\n");
+    write(dir, agent, editing);
+    if (check_location === "github_actions") {
+      const interactive = updateSetup(
+        dir,
+        { [`update_conflict:${agent}`]: ["keep"] },
+        { interactive: true },
+      );
+      expect((await runUpdate({}, interactive.deps)).exitCode, interactive.err()).toBe(0);
+      const diff = interactive.prompter.notes.find((note) => note.startsWith(`差分：${agent}`));
+      expect(diff).toContain(policy);
+      expect(diff).toContain(editing.trim());
+      expect(read(dir, agent)).toBe(editing);
+    }
+    const update = updateSetup(dir);
+    expect((await runUpdate({ yes: true }, update.deps)).exitCode, update.err()).toBe(0);
+
+    expect(read(dir, rules)).toBe(custom);
+    expect(read(dir, adr)).toBe(previousException);
+    expect(read(dir, agent)).toBe(editing);
+    const proposal = read(dir, `${agent}.harness-new`);
+    expect(proposal).toContain(policy);
+    expect(proposal).toContain("該当する操作を保留した場合は統括へ報告する");
+    expect(proposal).toContain("commit・push 前に手元で秘密情報を全範囲確認");
+    expect(read(dir, "AGENTS.md")).toContain(
+      "維持する項目に触れる既存の緩和は統括も担当も適用しない",
+    );
+    const testing = read(dir, ".claude/skills/testing/SKILL.md");
+    expect(testing).toContain(scope);
+    expect(testing).toContain("全体確認は、手元でもCIでも同じコマンド");
+    expect(testing).toContain("CIに含まれないE2E・ビルドなどの必須確認は既存の手順で実施する");
+    expect(readConfig(dir).answers).toEqual(before);
+  },
+);
+
 it("F-27 F-28 #103 AC-2: 過去の採用版と依存ファイルを保持して更新を案内する", async () => {
   const dir = await freshProject({
     backend: "hono",

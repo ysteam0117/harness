@@ -229,9 +229,7 @@ describe("#15 AC-3: create の出力は変わらない（R6）", () => {
     expect(agents).toContain(
       "- 足りない項目を聞かれたら、`npm run env:check`を実行し、**項目の名前だけ**で答える",
     );
-    expect(agents).toContain(
-      "- このプロジェクト固有のルールは`docs/project-rules.md`にある。作業を始める前に読む",
-    );
+    expect(agents).toContain("`docs/project-rules.md` を作業前に読む。");
     expect(agents).toContain("| 要件定義書 | `docs/requirements.md` |");
     expect(text(".claude/skills/implementation-process/SKILL.md")).toContain(
       "- 決まったら、`.harness/config.yaml`と要件定義書を更新し、`harness update`で、有効にするルール・Skillに反映する",
