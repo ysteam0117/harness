@@ -86,7 +86,7 @@
 │  └─ agents/                   [C-66](common/workflow.md#c-66)の役割ごとのエージェントの定義
 ├─ （Codex用のSkill・エージェントの定義：置き場所は未決定事項を参照）
 ├─ .harness/
-│  └─ config.yaml               CLIへの回答、使ったハーネスのバージョン、役割とモデルの割り当て、ハーネスが管理するファイルの指紋（F-27）
+│  └─ config.yaml               CLIへの回答、使ったハーネスのバージョン、役割ごとの段の既定の記録、ハーネスが管理するファイルの指紋（F-27）
 ├─ README.md
 ├─ LICENSE                      公開リポジトリの場合のみ。MITライセンス
 ├─ docs/
@@ -348,8 +348,8 @@ knowledge/
 | `AGENTS.md` | 共通ルールの核。全AI共通の本体（[F-04](#f-04)）。冒頭に日本語での表示のルール（[C-67](common/workflow.md#c-67)）を書く |
 | `CLAUDE.md` | `@AGENTS.md`で本体を読み込み、Claude固有の内容（エージェントの呼び出し方等）だけを書く |
 | Skill | 分野別の詳細ルール。必要な作業のときだけ読み込む。Claude Codeは`.claude/skills/<名前>/SKILL.md`、Codexは`.agents/skills/<名前>/SKILL.md`（中身は同じ） |
-| エージェントの定義（`.claude/agents/`等） | [C-66](common/workflow.md#c-66)の役割ごとの定義。使うモデルと、読み込むSkillを書く |
-| `.harness/config.yaml` | CLIへの回答、使ったハーネスのバージョン（[C-08](common/workflow.md#c-08)）、役割とモデルの割り当て（[C-66](common/workflow.md#c-66)）、Orca連携の選択（[F-30](#f-30)）。ハーネスの更新（[F-27](#f-27)）にも使う |
+| エージェントの定義（`.claude/agents/`等） | [C-66](common/workflow.md#c-66)の役割ごとの定義。読み込む Skill と役割の権限を記し、モデルや推論レベルは起動時に選ぶ |
+| `.harness/config.yaml` | CLIへの回答、使ったハーネスのバージョン（[C-08](common/workflow.md#c-08)）、役割ごとの段の既定の記録（[C-66](common/workflow.md#c-66)）、Orca連携の選択（[F-30](#f-30)）。ハーネスの更新（[F-27](#f-27)）にも使う |
 
 - Skillの書き方（`SKILL.md`）はClaude CodeとCodexでほぼ共通のため、中身は1つを元にして、置き場所だけをAIごとに出し分ける（アダプタ、[F-03](#f-03)）
 - 共有の範囲はC-68に従う
@@ -368,8 +368,8 @@ knowledge/
 | `templates/ai-settings/` | `.claude/settings.json` | `.codex/rules/default.rules` |
 | `templates/agents/<名前>.md` | `.claude/agents/<名前>.md`（冒頭の`claude:`の設定と本文） | `.codex/agents/<名前>.toml`（冒頭の`codex:`の設定と、本文を`developer_instructions`に入れる） |
 
-- エージェントのひな形の冒頭には、Claude Code用（`tools`・`model`）とCodex用（`name`・`model`・`model_reasoning_effort`・`sandbox_mode`）の設定を両方書き、本文は共通にする
-- Codexのエージェントの`sandbox_mode`は、編集しない役割（`planner`・`plan_reviewer`・`code_reviewer`）を`read-only`にし、書き込みを仕組みで防ぐ。テストを実行する`quality_checker`は、キャッシュ等が作られるため`workspace-write`にし、指示で編集を禁じる
+- エージェントのひな形の冒頭には、Claude Code 用（`tools`）と Codex 用（`name`・`sandbox_mode`）の設定を両方書き、本文は共通にする。同梱の定義は `model`・`model_reasoning_effort` を固定しない。明示値を持つ従来の形式の描画には引き続き対応する
+- Codexのエージェントの`sandbox_mode`は、編集しない役割（`planner`・`plan_reviewer`・`code_reviewer`）を`read-only`にする。実効の読み取り専用は、親から引き継いだ承認・サンドボックスも確認する。確かめられない場合は承認された読み取り専用の別セッションを使うか待つ。テストを実行する`quality_checker`は、キャッシュ等が作られるため`workspace-write`にし、指示で編集を禁じる
 - Codexのエージェント名は、公式の例に合わせて英小文字とアンダースコア（`plan_reviewer`等）にする
 - Codexはエージェントを自動では起動しないため、Skill「実装の進め方」に、名前を指定して起動する方法を書く
 - 置き場所・形式は2026年9月時点の公式ドキュメント（Codex：Build skills／Subagents）で確認した。変更された場合は見直す
@@ -388,7 +388,7 @@ knowledge/
 - 知見の使い方（[C-56](common/design-principles.md#c-56)）と、各Skill・文書の場所の案内
 - 破壊的な操作（[C-75](common/design-principles.md#c-75)）、ハーネスの改善の提案（[C-78](common/workflow.md#c-78)）、要件定義とIssueへの分割（[C-76](common/workflow.md#c-76)）、エラーのもみ消しの禁止（[C-71](common/error-response.md#c-71)）、テスト後の後始末（[C-69](common/quality-test.md#c-69)）
 - 構成（[C-02](common/project-env.md#c-02)）、ライブラリの追加とバージョンの固定（[C-32](common/quality-test.md#c-32)・[C-62](common/quality-test.md#c-62)）、メンテナンス性（[C-38](common/design-principles.md#c-38)）
-- `CLAUDE.md`：日本語での表示（[C-67](common/workflow.md#c-67)）、Superpowers（[C-11](common/workflow.md#c-11)）、共有の範囲（[C-68](common/workflow.md#c-68)）、役割ごとのエージェントとモデル（[C-66](common/workflow.md#c-66)）、別のAIによるレビュー（[C-33](common/workflow.md#c-33)）
+- `CLAUDE.md`：日本語での表示（[C-67](common/workflow.md#c-67)）、Superpowers（[C-11](common/workflow.md#c-11)）、共有の範囲（[C-68](common/workflow.md#c-68)）、役割ごとのエージェントと工程での段の選び方（[C-66](common/workflow.md#c-66)）、別のAIによるレビュー（[C-33](common/workflow.md#c-33)）
 
 **Skill（その作業のときだけ読み込む）**
 
@@ -401,7 +401,7 @@ knowledge/
 | セキュリティ | [C-09](common/security.md#c-09)・[C-12](common/security.md#c-12)〜[C-20](common/security.md#c-20)・[C-27](common/security.md#c-27)〜[C-29](common/security.md#c-29)・[C-58](common/security.md#c-58)・[C-59](common/security.md#c-59)・[C-63](common/security.md#c-63)・[C-72](common/security.md#c-72) | 計画・コードレビュー（影響大のとき） |
 | エラー応答・API | [C-15](common/error-response.md#c-15)・[C-71](common/error-response.md#c-71)・[C-73](common/error-response.md#c-73)・[C-31](common/backend.md#c-31) | 実装・コードレビュー |
 | 環境・デプロイ | [C-36](common/project-env.md#c-36)・[C-39](common/project-env.md#c-39)〜[C-41](common/project-env.md#c-41)・[C-08](common/workflow.md#c-08) | 統括（デプロイの承認を依頼するとき） |
-| レビュー | [C-33](common/workflow.md#c-33)・[C-80](common/workflow.md#c-80)と、レビューの実行方法（別のAIの実行時の注意等） | 計画レビュー・コードレビュー |
+| レビュー | [C-33](common/workflow.md#c-33)・[C-66](common/workflow.md#c-66)・[C-80](common/workflow.md#c-80)と、レビューの実行方法（別のAIの実行時の注意等） | 計画レビュー・コードレビュー |
 | 知見 | [F-18](#f-18)・[C-56](common/design-principles.md#c-56)と、該当する`knowledge/`の知見 | 全役割（判断に迷ったとき） |
 | 既存のプロジェクトへの導入 | [C-05](common/security.md#c-05)・[C-76](common/workflow.md#c-76) | 統括（導入の前。[F-29](#f-29)。ハーネスを使う人だけが読み、導入先には配らない） |
 
@@ -818,7 +818,7 @@ harness create
 | 1 | アプリ名 | 自由入力（英小文字・数字・ハイフン。先頭と末尾はハイフンにできない） | `-`で始まるとコマンドの引数と取り違えられ、Dockerのコンテナ名にも使えないため、先頭・末尾のハイフンは不可。Dockerのコンテナ名（[C-36](common/project-env.md#c-36)）、仮のアイコン（[C-55](common/frontend.md#c-55)）、各ファイルの名前に使う |
 | 2 | 使用AI | Claude Code／Codex（複数選択） | |
 | 2-1 | Orca連携（案。項目名`orca`、確定は#60） | 使わない／使う（省略時は使わない） | [F-30](#f-30)。Automation（定期実行）の質問は作らない |
-| 2-2 | 統括に使うAI（案。項目名`orchestrator_ai`、確定は#60） | 2で選んだAIから1つ（Claude Code／Codex） | 2-1が「使う」のときだけ聞く。2で選んだAIが1つなら自動で決める。モデルは聞かず、[C-66](common/workflow.md#c-66)の`roles.orchestrator`を使う |
+| 2-2 | 統括に使うAI（案。項目名`orchestrator_ai`、確定は#60） | 2で選んだAIから1つ（Claude Code／Codex） | 2-1が「使う」のときだけ聞く。2で選んだAIが1つなら自動で決める。モデルは聞かず、[C-66](common/workflow.md#c-66) の統括の段に従って起動時に確かめる |
 | 3 | プロジェクト種別 | Webアプリ | 自動で決定 |
 | 4 | フロントエンド・バックエンドの有無 | 両方あり | Webアプリなので自動で決定 |
 | 4-1 | リポジトリの置き場所 | GitHub／使わない（手元のGitだけ） | [C-83](common/workflow.md#c-83)。使わない場合は、5（公開・非公開）を聞かずに「非公開」とし、15（品質チェックの実行場所）を聞かずに「ローカルのみ」とする |
@@ -921,7 +921,7 @@ harness create
 | 質問`orca`（案、確定は#60） | `none`（使わない。既定）／`use`（使う）。省略時は`none` |
 | 質問`orchestrator_ai`（案、確定は#60） | `claude`／`codex`。`orca`が`use`のときだけ。`ais`（[F-02](#f-02)）に含まれる値から選ぶ。AIが1つだけなら自動で決める |
 | 整合性チェック（[F-08](#f-08)） | `orca`が`none`で`orchestrator_ai`が書かれている：エラー。`orchestrator_ai`が`ais`に含まれない：エラー |
-| `.harness/config.yaml`に記録するもの | `answers.orca`・`answers.orchestrator_ai`・`roles.orchestrator`（統括のAIとモデル） |
+| `.harness/config.yaml`に記録するもの | `answers.orca`・`answers.orchestrator_ai`・`roles.orchestrator`（統括の AI と段の既定） |
 | 記録しないもの | Orcaの拠点のパス、Orcaのアカウント、認証の状態、Run・Task・Dispatchの識別子（個人の環境の情報と、実行のたびに変わる値のため） |
 | 生成物（`orca`が`use`のときだけ） | 統括の指示（ハーネスが管理するもの）、進行の記録のひな形（プロジェクトのもの）。置き場所は`docs/orca/`（案、確定は#62） |
 | 生成物（`orca`が`none`のとき） | 今の生成物と同一。Orcaに関するファイル・記述を増やさない |
@@ -940,8 +940,8 @@ harness create
 ### (b) 統括のAIとモデル
 
 - 統括のAIは、`ais`のうち統括を担わせるものを1つ選ぶ。Claude Code・Codexのどちらでも統括を担える（[C-66](common/workflow.md#c-66)の表の統括）
-- モデルは質問にしない。[C-66](common/workflow.md#c-66)の`roles.orchestrator`を使い、`.harness/config.yaml`で変えられる
-- 決定（2026-11-03、利用者）：統括は、Codex側も正式に持つ。表の初期値はGPT-6 Sol（medium）。`data/role-models.yaml`と`src/generate/roles.ts`にCodex側の統括を足す作業は#60で行う。#59は仕様と設計書に記録するだけである
+- モデルは質問にしない。`roles.orchestrator` は [C-66](common/workflow.md#c-66) の段の既定の記録。モデルと推論レベルは工程の前に確かめて選ぶ
+- 2026-11-03 の利用者の決定どおり、統括は Codex 側も持つ。#113 の工程別の段に従い、通常は標準、C-76 の要件定義と洗い出しは最上位とする。Codex 側の統括の記録は #60 で実装する
 
 ### (c) 生成と起動の分離・拠点・担当の配置
 
@@ -952,7 +952,7 @@ harness create
 | 統括の拠点 | 「元の作業場所（Orcaでは「Primary」と呼ばれる見込み）」か「専用のworktree」。導入手順で利用者が選ぶ（質問にも記録にもしない）。「Primary」の定義と、CLIでの指定は未確認（#57の調査メモ）。確かめるまでは、用語の意味を断定せず、拠点を利用者が選ぶ前提にする。確認は#63 |
 | 担当の配置 | 既定は`--worktree current`（今の作業場所に担当を割り当てる。担当はチャットでも端末でも動ける）。新しいworktreeは、利用者が求めたとき、またはファイルの衝突の恐れがあるときだけ |
 | 別のworktreeへの要件の渡し方 | 未コミットの内容は渡らない前提にする（実機では未確認）。要件定義書とルールをコミットしてから分岐し、Taskの指示（spec）に、対象・変更・制約・編集範囲・受け入れ条件の5項目を、自己完結で書く（[C-66](common/workflow.md#c-66)の「各役割には必要な情報だけを渡す」と同じ内容） |
-| 担当の起動時のモデル | Orcaの機能の一覧に`orchestration.worker-launch-preferences.v1`があるときだけ、`roles`のモデルと推論の強さを`--model`・`--effort`で渡す（`--effort`は`--model`と一緒にだけ使える）。拒否されたら省いて起動し、実際に使われた値（`launch.effective`）をIssueに記録する |
+| 担当の起動時のモデル | Orca の機能に `orchestration.worker-launch-preferences.v1` があり、起動先が対応する新規起動だけに、段に合う確認済みの具体値を `--model`・`--effort` で渡す。`--effort` は `--model` と組にし、`--terminal` による再利用には渡さない。設定の非対応と利用者の承認拒否を区別し、既定に任せる場合も段を確かめる。起動失敗・生存未確認は (d)(e) に従い、実際のモデル・推論値（`launch.effective` 等）と未取得の理由を工程の記録に残す。 |
 | 外部のウィンドウ | Windowsで、担当が外部のウィンドウを開かないことを要件とする（実機では未確認。確認は#63） |
 
 ### (d) 進める流れと、利用者に確認する節目
@@ -1021,7 +1021,7 @@ harness create
 
 #### 再開の主体
 
-1. **AIクライアント自身の自動継続を優先する**。Claude Codeは、対話の端末で動いている担当に限って期待する。次は**前提にできない**条件として、手動の再開に案内する：バックグラウンドのセッション・`-p`の実行、Remote Control、エージェントチームのteammate、APIキー・クラウドプロバイダー・従量課金、保存されたclaude.aiのログインがないLLMゲートウェイ、リセットが24時間より先のとき、OpusまたはSonnetの上限で、その系統以外のモデルを使っているとき
+1. **AIクライアント自身の自動継続を優先する**。Claude Codeは、対話の端末で動いている担当に限って期待する。次は**前提にできない**条件として、手動の再開に案内する：バックグラウンドのセッション・`-p`の実行、Remote Control、エージェントチームのteammate、APIキー・クラウドプロバイダー・従量課金、保存されたclaude.aiのログインがないLLMゲートウェイ、リセットが24時間より先のとき、上限の対象となるモデルの系統と、実行中のモデルの系統が異なるとき（製品別の観測例は #58 の調査記録を参照）
 2. 自動の継続は3回までで、継続した後も権限の確認で止まる。3回を超えた、または権限の確認で止まったときは、**成功扱いにせず**、「再開できなかった」と利用者に知らせる
 3. **Codexに自動継続はない前提**にする。再開は手動（`codex resume`・`codex exec resume`）で行う。新しい版にあるかは、版が上がったときに確かめる
 4. Orcaのチャットとして動く担当で、Claude Codeの自動継続が働くかは未確認（#58の調査メモ）。確かめるまでは、端末で動く担当を前提にし、チャットの担当は自動継続を前提にしない。確認は#62・#63
@@ -1049,7 +1049,7 @@ harness create
 - 手動の再開の前提：保存された進行の記録を読み、担当の所有と状態を確かめてから再開する。同じ作業を二重に依頼しない
 - **しないこと**：上限の回避、追加料金の自動の有効化、別のアカウントへの自動の切り替え、リセットのクレジットの自動の消費。`autoContinueAtUsageLimit`の設定は、生成物で書き換えない（利用者が導入先で確かめる）
 - 複数の上限の枠があるときにどの枠を待つかは、案として「リセットが最も遅い、上限に達した枠」を待つ（未確認。定義は#8）
-- Claude Codeが利用量の上限に達したときは、待機・再開を先にし、Codexへの切り替え（[C-66](common/workflow.md#c-66)の「Claude Codeが使えないとき」）は利用者が判断したときだけ行う。自動で切り替えない（2026-11-03、利用者の決定）
+- Claude Codeが利用量の上限に達したときは、待機・再開を先にし、Codexへの切り替え（[C-66](common/workflow.md#c-66)の「利用枠と引き継ぎ」）は利用者が判断したときだけ行う。自動で切り替えない（2026-11-03、利用者の決定）
 - 上限に達する前の主担当の交代は、#8で扱う
 
 ### (f) Orcaに依存しない
@@ -1059,7 +1059,7 @@ harness create
 
 ### (g) 統括のCodex側の決定の記録
 
-- [C-66](common/workflow.md#c-66)の表には、統括のCodex側の割り当て（GPT-6 Sol（medium））が既にあった。一方、`data/role-models.yaml`の統括にはClaude Codeしかなかった。この食い違いを、「統括はCodex側も正式に持つ」と決めて解消する（2026-11-03、利用者）
+- 統括は Codex 側も正式に持つ（2026-11-03、利用者）。記録は #60 で追加し、具体的なモデルを固定せず [C-66](common/workflow.md#c-66) の工程別の段に従う（2026-11-29、#113）
 - 記録の場所：この節の(b)、[C-66](common/workflow.md#c-66)の注記。データとコードの修正は#60
 
 ### (h) 信頼境界（仮の決定）

@@ -142,7 +142,7 @@ describe.each(["create", "adopt"] as const)("C-66 #90 %s の出力", (mode) => {
       const skill = contentOf(files, `${root}/implementation-process/SKILL.md`);
       expect(skill).toContain("利用上限に達した場合は「委譲時の作業場所と状態」に従う");
       expect(skill).toContain(
-        "利用上限以外の理由でClaude Codeが使えなくなった場合はCodexに切り替える",
+        "利用上限以外で候補が使えない場合は、上限待ちとせず「工程とモデルの選び方」に従い",
       );
       expect(skill).not.toMatch(/\{\{[a-z][a-z0-9_]*\}\}/);
     }
@@ -154,13 +154,13 @@ it("C-66 #90 AC-4: 共通仕様でも利用上限とそれ以外の切り替え�
     new URL("../../docs/requirements/common/workflow.md", import.meta.url),
     "utf8",
   );
-  const section =
-    content.split("##### Claude Codeが使えないとき")[1]?.split('<a id="c-67">')[0] ?? "";
-  expect(section).toContain("利用上限以外の理由でClaude Codeが使えないときは、Codexで作業を続ける");
-  expect(section).toContain("Orca連携の有無によらず、利用者が続け方を選ぶ");
+  const section = content.split("### 利用枠と引き継ぎ")[1]?.split('<a id="c-67">')[0] ?? "";
+  expect(section).toContain(
+    "利用上限以外で候補が使えない場合は上限待ちとせず、適格な候補か待機を利用者と確認する",
+  );
+  expect(section).toContain("Orca 連携の有無によらず利用者が続け方を選ぶ");
   expect(section).toMatch(/回復を待てる利用上限[^。]+統括へ報告する/);
-  const beforeCodexSwitch = section.split("Claude CodeからCodexに切り替える場合は、次に従う。")[0];
-  expect(beforeCodexSwitch).toMatch(
-    /^Orca連携[^\n]+\[F-30\]\(\.\.\/functional\.md#f-30\)の\(e\)の待機と再開/m,
+  expect(section).toContain(
+    "Orca 連携の待機と再開は [F-30](../functional.md#f-30) の (d)(e) に従う",
   );
 });

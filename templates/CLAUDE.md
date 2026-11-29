@@ -16,27 +16,26 @@
 
 実装の進め方（Skill「実装の進め方」）の各役割は、`.claude/agents/`のエージェントとして定義してある。統括（このセッション）が、`Agent`ツールで役割ごとのエージェントを呼び出す。
 
-| 役割 | エージェント | モデル |
-| --- | --- | --- |
-| プロトタイプの作成 | `prototyper` | {{claude_model_prototyper}} |
-| 計画 | `planner` | {{claude_model_planner}} |
-| 計画レビュー | `plan-reviewer` | {{claude_model_plan_reviewer}} |
-| テスト | `test-writer` | {{claude_model_test_writer}} |
-| 実装 | `implementer` | {{claude_model_implementer}} |
-| 品質チェック | `quality-checker` | {{claude_model_quality_checker}} |
-| コードレビュー | `code-reviewer` | {{claude_model_code_reviewer}} |
-| ドキュメント | `doc-writer` | {{claude_model_doc_writer}} |
+| 役割 | エージェント |
+| --- | --- |
+| プロトタイプの作成 | `prototyper` |
+| 計画 | `planner` |
+| 計画レビュー | `plan-reviewer` |
+| テスト | `test-writer` |
+| 実装 | `implementer` |
+| 品質チェック | `quality-checker` |
+| コードレビュー | `code-reviewer` |
+| ドキュメント | `doc-writer` |
 
-- 統括（このセッション）のモデルは {{claude_model_orchestrator}} を使う
-- エージェントの定義は`.claude/agents/`、Skillは`.claude/skills/`にある。モデルの割り当ては`.harness/config.yaml`で管理している。変更する場合は、設定ファイルとエージェントの定義の両方を直す
-- 上位のモデルへの切り替え（影響の大きい処理、同じ失敗が2回続いた等）は、呼び出すときに`model`を指定して行う
+- モデルは、利用者が直接指定した値、C-80 が委ねる範囲のプロジェクト固有のルール、Skill「実装の進め方」の「工程とモデルの選び方」の既定の順に選ぶ。C-66 の最上位必須の下限、C-33 の独立性、読み取り専用、承認・禁止・権限は守る。`.harness/config.yaml` の roles は生成時の既定の記録。継続する指定はプロジェクト固有のルールに記し、roles の手編集は起動の指定に使わない。
+- エージェントの定義は `.claude/agents/`、Skill は `.claude/skills/` にある。モデルを指定できる起動では、軽い・標準も含めて、利用できるモデルを確認し、段に合う別名を `Agent` の呼び出しで指定する。段や実効の値が確かめられない場合は統括が利用者に確認する。
 - エージェントには会話全体ではなく、目的・対象のファイル・制約・完了条件など必要な情報だけを渡す。レビューのエージェントには、実装の経緯を渡さない
 - 委譲する作業の実行場所と状態の扱いは、Skill「実装の進め方」の「委譲時の作業場所と状態」を参照する
 
 ## 別のAIによるレビュー
 
-- レビューは、実装とは別の会社のAI（Codex）で行うことを原則とする（Codexで実装した場合はClaude Codeでレビューする）。Codexを使えない場合は、`plan-reviewer`・`code-reviewer`（{{claude_model_code_reviewer}}、新しい会話）で行う
-- Codexの呼び出し方と、実行時の注意は、Skill「レビュー」に従う
+- レビューは、計画・実装を担当した側とは別の会社の AI で行うことを原則とする。段の下限、担当の起動、実行時の注意は Skill「レビュー」に従う。
+- Claude Code で行う C-33 の段階2・3では新しい会話を使い、Skill「レビュー」の「Claude Code でレビューする場合」に従う。`Bash` を含む `plan-reviewer`・`code-reviewer` の定義は、起動先で実効の読み取り専用と禁止ツールを確認できた場合だけ指定する。確認できなければ起動を保留する。
 
 ## Superpowers
 

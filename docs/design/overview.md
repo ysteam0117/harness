@@ -22,7 +22,7 @@
 | `src/questions/` | 質問の定義・質問の進め方・`--answers` の読み込みと検証・入力の窓口（[questions.md](questions.md)） |
 | `src/checks/` | 整合性チェック（ルールの読み込みと判定）・事実の収集・手元の道具の確かめ（[questions.md](questions.md)） |
 | `src/versions/` | バージョンの調査と選定：使うプロファイルの決定・調べる対象・npm と Node.js の登録情報の取得・最新の安定版の選び方・利用者の選択・tech-stack.md の中身（[versions.md](versions.md)） |
-| `data/`      | データファイル（整合性チェックのルール `consistency-rules.yaml`、使うプロファイルの対応表 `profile-selection.yaml`、Node.js の検証済みの版と `compatibility_date` を持つ `runtimes.yaml`、テンプレートの値 `template-values.yaml`、役割ごとのモデル `role-models.yaml`、環境変数の項目 `env-items.yaml`、写す知見の条件 `knowledge-selection.yaml`。配布物に含める） |
+| `data/`      | データファイル（整合性チェックのルール `consistency-rules.yaml`、使うプロファイルの対応表 `profile-selection.yaml`、Node.js の検証済みの版と `compatibility_date` を持つ `runtimes.yaml`、テンプレートの値 `template-values.yaml`、役割ごとの段 `role-models.yaml`、環境変数の項目 `env-items.yaml`、写す知見の条件 `knowledge-selection.yaml`。配布物に含める） |
 | `scripts/`   | 開発とCIで使う確認のスクリプト（共通仕様の対応の確認、配布物の確認、生成したプロジェクトの動作の確認 `smoke-generated.ts`） |
 | `test/`      | テスト（vitest）                                                                                     |
 | `templates/` | 生成するハーネスのひな形（配布物に含める）。`profiles/`（技術プロファイル）、`project/`（プロファイルによらないアプリの土台：API の入口・`docker-compose.yml`・`README.md` など） |

@@ -29,7 +29,7 @@ const cases = [
 
 const roots = [".claude/skills", ".agents/skills"];
 const timingColumns =
-  "| 工程 | 担当 | 試行 | 種別 | 開始 | 終了 | 経過時間（秒） | 実行時間（秒） | 状態・待機理由 | 再実行の元・理由 | 取得元 |";
+  "| 工程 | 担当 | 段 | 指定値 | 実効値 | 試行 | 種別 | 開始 | 終了 | 経過時間（秒） | 実行時間（秒） | 状態・待機理由 | 再実行の元・理由 | 取得元 |";
 const usageColumns = "| 工程・試行 | 項目 | 数値 | 単位 | 範囲 | 取得元 | 未取得の理由 |";
 const protectedSources = [
   "秘密情報の値",
@@ -58,7 +58,8 @@ function expectRecordTables(section: string): void {
     "パスやコマンドライン",
     ...protectedSources,
   ]);
-  expect(section.split("\n").filter((line) => line.startsWith("|"))).toHaveLength(6);
+  const rows = section.split("\n").filter((line) => line.startsWith("|"));
+  expect(rows.map((row) => row.split("|").length - 2)).toEqual([14, 14, 14, 7, 7, 7]);
   expect(section).not.toMatch(/\bnpm run\b|\bgh \w/);
 }
 
@@ -101,7 +102,11 @@ describe.each(cases)("C-66 #97 $name", ({ mode, repository, location }) => {
         "工程の記録は統括だけが書く",
         "担当の報告と許可された情報を照合",
         "応答できないときは統括が確認できた項目だけ",
-        "役割と、分かる場合はAI・モデル",
+        "担当には役割と確認した実際のAIを書く",
+        "段には選んだ段",
+        "指定値には起動時に指定したモデルと推論レベル",
+        "実効値には確認した実際のモデルと推論レベル",
+        "指定値を実効値として扱わない",
         "下の書式で手で要約する",
         "統括が担当に依頼する1回、または統括自身が担当する工程の1回",
         "担当内の個別のコマンドやTDDの反復は数えない",
@@ -199,7 +204,10 @@ describe.each(cases)("C-66 #97 $name", ({ mode, repository, location }) => {
     }
     for (const report of reports) {
       containsAll(report, [
-        "工程・担当の役割（分かればAI・モデル）・試行",
+        "工程・担当の役割（分かればAI）・試行",
+        "選んだ段・指定値・実効値",
+        "指定なし",
+        "未取得",
         "確認できた開始・終了、待機の理由、再実行の元と理由",
         "使用量の項目・数値・単位・範囲・取得元",
         "開始・終了は取得元で確認した時差付きで書く",

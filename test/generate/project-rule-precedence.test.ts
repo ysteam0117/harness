@@ -28,10 +28,14 @@ const adoptRead =
 const reviewOnly = new Set(["planner", "plan-reviewer", "code-reviewer"]);
 const guards = [
   "共通の指示が明示的に委ねている選択",
-  "(a) で優先できるのは、共通の指示が委ねている次の2項目に限る",
+  "(a) で優先できるのは、共通の指示が委ねている次の5項目に限る",
   "共通の守りを満たしたうえで追加・強化する決まり",
   "手元の対象検証の対象範囲・実行場所・既存の安全なコマンド",
   "プロジェクトで重いと定める検証と各区分の時間上限",
+  "利用者が選んだ AI の範囲で工程の担当 AI の向き",
+  "最上位が必須でない工程の既定の段",
+  "確認日付きの段とモデルの対応",
+  "C-66 の最上位必須の下限、C-33 の独立性、読み取り専用、承認・禁止・権限",
   "所定の記録先は create・adopt とも C-35・C-66 に従う",
   "工程記録の置き場所の置き換えは緩和",
   "省く・狭める・代える・後回しにする",
@@ -275,9 +279,11 @@ it("C-80 C-61 F-21 #111 AC-1 AC-4: 共通値、仕様、F-21 と更新の案内�
   expect(read("CHANGELOG.md").split("## 0.11.0")[1]?.split("\n## ")[0]).toContain(
     "既存の `docs/project-rules.md` の緩和欄の説明は、必要に応じて手で新しい文に合わせる。",
   );
-  expect(JSON.parse(read("package.json"))).toMatchObject({ version: "0.11.0" });
+  const currentVersion = /^## ([\d.]+)$/m.exec(read("CHANGELOG.md"))?.[1];
+  expect(currentVersion).toBeTruthy();
+  expect(JSON.parse(read("package.json"))).toMatchObject({ version: currentVersion });
   expect(JSON.parse(read("package-lock.json"))).toMatchObject({
-    version: "0.11.0",
-    packages: { "": { version: "0.11.0" } },
+    version: currentVersion,
+    packages: { "": { version: currentVersion } },
   });
 });

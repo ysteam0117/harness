@@ -13,7 +13,7 @@
 
 ### 1 Issueの進め方
 
-Skill「opus-plan-sonnet-impl」に従う：Opusで計画 → Codexで計画レビュー（最大3回）→ Sonnetで実装 → Codexでコードレビュー（最大3回）→ 品質チェック（`npm run check:all`。CI と同じ1つのコマンドで、`npm run check`・`npm run test:smoke`・`npm run pack:check` を順に実行する）・smoke。
+[C-66 の工程とモデルの選び方](docs/requirements/common/workflow.md#c-66)に従う。計画 → 独立した計画レビュー（最大3回）→ 実装 → 独立したコードレビュー（最大3回）→ 品質チェック（`npm run check:all`。CI と同じ1つのコマンドで、`npm run check`・`npm run test:smoke`・`npm run pack:check` を順に実行する）・smoke。
 その後、コミット・プッシュ・PR作成・CI成功の確認・マージ・mainへのpullまで行う。マージは、PRのコミットを手元で1つにまとめてから「Rebase and merge」（gh pr merge --rebase）で行う。GitHubのsquashマージは、PRを作ったアカウントを作成者にしてコミットを作り直し、作者が ysteam0117 でなくなるため使わない。マージの後は、main の CI も成功したことを確かめる。
 
 #### 変更の大きさと手順

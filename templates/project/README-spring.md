@@ -7,6 +7,10 @@
 - DB：{{database}}（Spring Boot のデータアクセスは、まだ用意していません）
 - 認証：{{auth_method}}
 
+## 工程とモデルの選び方
+
+`.harness/config.yaml` の roles は生成時の既定の記録です。モデルは、利用者が直接指定した値、共通の指示が委ねる範囲で `docs/project-rules.md` に記したルール、Skill「実装の進め方」の工程別の既定の順に選びます。最上位必須の下限、独立レビュー、読み取り専用と承認の条件に従います。利用できるモデルと推論レベルは起動前に確かめ、実効値を指定値と分けて記録します。継続する指定はプロジェクトのルールに記し、roles の手編集は起動の指定に使いません。
+
 ## 最初の手順
 
 1. 必要なものを入れる：Node.js（`.node-version` の版）、Java（`docs/tech-stack.md` の版）、Gradle（Gradle Wrapper を作るために、1回だけ使います）、**Docker**。バックエンドのテスト（Testcontainers）と、品質チェック（`npm run check`）のセキュリティのテスト（Semgrep・gitleaks・OSV-Scanner）が、Docker で動きます。Windows・macOS は Docker Desktop、Linux は Docker Engine を入れて、起動しておきます（`docker info` で確かめる）。**Docker Desktop は、従業員250人以上または年間売上1000万ドル以上の会社が業務で使うときは有料です**（個人・小規模・教育・非営利は無料。条件は公式で確かめる）。導入と注意は `docs/testing/security.md`

@@ -26,13 +26,15 @@
 //   .harness/config.yaml：計画 6 の形（harness_version・generated_on・mode・answers・accepted_warnings・judgment・versions・roles・managed_files）
 //     judgment：{ asvs_level, pentest_required, undecided, enabled_rules }
 //     versions：{ name, version, reason, surveyed_on, latest_stable, verified } の一覧（VersionEntry を YAML のキーの形にしたもの）
-//     roles：{ <役割>: { claude?: { model }, codex?: { model, effort } } }（選んだ AI の分だけ）
+//     roles：{ <役割>: { claude?: { tier }, codex?: { tier } } }（選んだ AI の分だけ）
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { parse as parseToml } from "smol-toml";
+import { buildAiOutputs } from "../../src/generate/adapter.js";
 import { fingerprint } from "../../src/generate/config.js";
 import { GenerateError } from "../../src/generate/errors.js";
 import { judge } from "../../src/generate/judgment.js";
@@ -43,7 +45,7 @@ import { buildValues } from "../../src/generate/values.js";
 import { selectProfiles } from "../../src/versions/profile-selection.js";
 import { renderTechStack } from "../../src/versions/tech-stack.js";
 import { FIXED_DAY } from "../versions/helpers.js";
-import { AGENT_ROLES, LEFTOVER_NAME, realTemplatesDir } from "./helpers.js";
+import { AGENT_ROLES, LEFTOVER_NAME, fakeValues, realTemplatesDir } from "./helpers.js";
 import {
   SAMPLE_WARNINGS,
   baselineFingerprint,
@@ -80,7 +82,7 @@ type Config = {
     enabled_rules: string[];
   };
   versions: Record<string, unknown>[];
-  roles: Record<string, { claude?: { model: string }; codex?: { model: string; effort: string } }>;
+  roles: Record<string, { claude?: { tier: string }; codex?: { tier: string } }>;
   managed_files: Record<string, string>;
 };
 
@@ -280,40 +282,63 @@ describe("#34 AC-3: .harness/config.yaml", () => {
   it("#34 AC-3: roles は、選んだ AI の分だけ（Claude だけなら codex は無い）", async () => {
     const claudeOnly = configOf(buildProject(await projectInput({ ais: ["claude"] })).files);
     for (const role of AGENT_ROLES) {
-      expect(claudeOnly.roles[role]?.claude?.model, role).toMatch(/^(opus|sonnet|haiku)$/);
+      expect(claudeOnly.roles[role]?.claude?.tier, role).toMatch(/^(light|standard|top)$/);
       expect(claudeOnly.roles[role], role).not.toHaveProperty(["codex"]);
     }
-    expect(claudeOnly.roles["orchestrator"]?.claude?.model).toMatch(/^(opus|sonnet|haiku)$/);
+    expect(claudeOnly.roles["orchestrator"]?.claude).toEqual({ tier: "standard" });
   });
 
-  it("#34 AC-3: roles：Codex だけなら claude は無く、モデルと effort がある", async () => {
+  it("F-20 C-66 #113 AC-1: Codex 単独の生成記録に全8役の段があり固定モデルや推論値は無い", async () => {
     const codexOnly = configOf(buildProject(await projectInput({ ais: ["codex"] })).files);
     for (const role of AGENT_ROLES) {
-      expect(codexOnly.roles[role]?.codex?.model, role).toBeTruthy();
-      expect(codexOnly.roles[role]?.codex?.effort, role).toMatch(
-        /^(minimal|low|medium|high|xhigh)$/,
-      );
+      expect(codexOnly.roles[role]?.codex, role).toEqual({
+        tier: expect.stringMatching(/^(light|standard|top)$/),
+      });
       expect(codexOnly.roles[role], role).not.toHaveProperty(["claude"]);
     }
   });
 
   it("#34 AC-3: roles：両方なら、役割ごとに claude と codex の両方がある", async () => {
     const both = configOf(buildProject(await projectInput({ ...BOTH })).files);
+    // 現行の生成 YAML では、全8役に両方の AI の段を記録する。
     for (const role of AGENT_ROLES) {
-      expect(both.roles[role]?.claude?.model, role).toBeTruthy();
-      expect(both.roles[role]?.codex?.model, role).toBeTruthy();
+      expect(both.roles[role], role).toMatchObject({
+        claude: { tier: expect.any(String) },
+        codex: { tier: expect.any(String) },
+      });
     }
   });
 
-  it("#34 AC-3: roles のモデルは、生成したエージェントの定義に書かれたモデルと同じ", async () => {
-    const { files } = buildProject(await projectInput({ ...BOTH }));
-    const cfg = configOf(files);
+  it("#34 AC-3: roles のモデルは、生成したエージェントの定義に書かれたモデルと同じ", () => {
+    // 旧 YAML の roles と、その明示値を使うひな形の描画を照合する。
+    const legacyYaml = `
+roles:
+  planner:
+    claude: { model: claude-explicit-test }
+    codex: { model: codex-explicit-test, effort: medium }
+`;
+    const {
+      roles: { planner: recorded },
+    } = parse(legacyYaml) as {
+      roles: { planner: { claude: { model: string }; codex: { model: string; effort: string } } };
+    };
+    const files = buildAiOutputs({
+      templatesDir: path.join(rootDir, "test/generate/fixtures/templates"),
+      ais: ["claude", "codex"],
+      profiles: [],
+      values: {
+        ...fakeValues(),
+        claude_model_planner: recorded.claude.model,
+        codex_model_planner: recorded.codex.model,
+        codex_effort_planner: recorded.codex.effort,
+      },
+    });
     expect(contentOf(files, ".claude/agents/planner.md")).toContain(
-      `model: ${cfg.roles["planner"]?.claude?.model}`,
+      "model: " + recorded.claude.model,
     );
-    const toml = contentOf(files, ".codex/agents/planner.toml");
-    expect(toml).toContain(cfg.roles["planner"]?.codex?.model ?? "未定義");
-    expect(toml).toContain(cfg.roles["planner"]?.codex?.effort ?? "未定義");
+    const toml = parseToml(contentOf(files, ".codex/agents/demo_planner.toml"));
+    expect(toml["model"]).toBe(recorded.codex.model);
+    expect(toml["model_reasoning_effort"]).toBe(recorded.codex.effort);
   });
 
   it("#34 AC-3: managed_files の指紋は、実際の中身の sha256（改行を LF にそろえる）と一致する", async () => {

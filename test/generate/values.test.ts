@@ -9,10 +9,11 @@
 //     名前 → 値。ひな形（templates/）の {{...}} すべてに値を持つ（未定義の値は #31 の差し込みがエラーにする）。
 //     値は data/template-values.yaml（回答の条件で選ぶ）・data/env-items.yaml・data/role-models.yaml・
 //     data/runtimes.yaml（compatibility_date）に置き、データに書けないものだけを計算する。
-//     選んだ AI の分だけ役割とモデルの値を持つ（Codex だけなら claude_model_* を持たない。Claude だけなら codex_* を持たない）
+//     同梱の担当のモデルと推論値は起動時に選ぶため、モデル別の差し込み値を作らない。
 //     data_access_guide（R6）：Skill「バックエンド」の、データアクセスの案内の行全体
-//   data/role-models.yaml：C-66 の表の初期値。Claude Code が主・Codex が主の2つの列。Claude のモデルは別名（opus・sonnet 等）
+//   data/role-models.yaml：C-66 の段の既定。選んだ AI の分だけ生成記録に使う。
 import { describe, expect, it } from "vitest";
+import { rolesFor } from "../../src/generate/roles.js";
 import { judge } from "../../src/generate/judgment.js";
 import { buildValues, javaPackageName } from "../../src/generate/values.js";
 import { questionDefinitions } from "../../src/questions/definitions.js";
@@ -35,7 +36,9 @@ describe("#34 AC-3: ひな形の値の決定（値の漏れがない）", () => 
   it("#34 AC-3: ひな形に出てくるすべての名前（fakeValues の名前）に、空でない値がある（両方の AI）", async () => {
     const v = await vals({ ais: ["claude", "codex"] });
     // profile_skill_note は、作成では空（導入のときだけ、data/adopt-values.yaml で読み替えの案内にする。#18）
-    for (const name of Object.keys(fakeValues()).filter((n) => n !== "profile_skill_note")) {
+    for (const name of Object.keys(fakeValues()).filter(
+      (n) => n !== "profile_skill_note" && !/^(claude_model|codex_model|codex_effort)_/.test(n),
+    )) {
       expect(v[name], name).toBeTypeOf("string");
       expect(v[name], name).not.toBe("");
     }
@@ -204,28 +207,36 @@ describe("#34 AC-3: DB の回答で変わる値", () => {
 });
 
 describe("#34 AC-3: 役割とモデル（選んだ AI の分だけ）", () => {
-  it("#34 AC-3: Claude だけ：claude_model_*（orchestrator と全役割）がある。Claude のモデルは別名", async () => {
+  it("F-20 C-66 #113 AC-1: Claude 単独の統括と全8役には段だけを記録する", async () => {
     const v = await vals({ ais: ["claude"] });
+    expect(
+      Object.keys(v).filter((key) => /^(claude_model|codex_model|codex_effort)_/.test(key)),
+    ).toEqual([]);
     for (const role of ["orchestrator", ...AGENT_ROLES]) {
-      expect(v[`claude_model_${role}`], role).toMatch(/^(opus|sonnet|haiku)$/);
+      expect(rolesFor(["claude"])[role], role).toEqual({
+        claude: { tier: expect.stringMatching(/^(light|standard|top)$/) },
+      });
     }
   });
 
-  it("#34 AC-3: Codex だけ：codex_model_*・codex_effort_* があり、Claude の値（claude_model_*）は求めない", async () => {
+  it("F-20 C-66 #113 AC-1: Codex 単独の全8役には段だけを記録し統括の欄を作らない", async () => {
     const v = await vals({ ais: ["codex"] });
+    const roles = rolesFor(["codex"]);
+    expect(Object.keys(roles).sort()).toEqual([...AGENT_ROLES].sort());
     for (const role of AGENT_ROLES) {
-      expect(v[`codex_model_${role}`], role).toBeTypeOf("string");
-      expect(v[`codex_model_${role}`], role).not.toBe("");
-      expect(v[`codex_effort_${role}`], role).toMatch(/^(minimal|low|medium|high|xhigh)$/);
+      expect(roles[role], role).toEqual({
+        codex: { tier: expect.stringMatching(/^(light|standard|top)$/) },
+      });
     }
-    expect(Object.keys(v).filter((k) => k.startsWith("claude_model_"))).toEqual([]);
+    expect(
+      Object.keys(v).filter((key) => /^(claude_model|codex_model|codex_effort)_/.test(key)),
+    ).toEqual([]);
   });
 
-  it("#34 AC-3: 両方：Claude の値と Codex の値の両方がある", async () => {
-    const v = await vals({ ais: ["claude", "codex"] });
-    expect(v["claude_model_planner"]).toBeTruthy();
-    expect(v["codex_model_planner"]).toBeTruthy();
-    expect(v["codex_effort_planner"]).toBeTruthy();
+  it("#34 AC-3: 両方：Claude の値と Codex の値の両方がある", () => {
+    const roles = rolesFor(["claude", "codex"]);
+    expect(roles["planner"]).toEqual({ claude: { tier: "top" }, codex: { tier: "top" } });
+    expect(roles["orchestrator"]).toEqual({ claude: { tier: "standard" } });
   });
 
   it("#34 AC-3: 同じ入力なら同じ値になる", async () => {

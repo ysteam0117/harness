@@ -99,6 +99,59 @@ async function adoptedApp(
 }
 
 it.each(["github", "local"])(
+  "F-20 F-27 C-66 #113 AC-1 AC-3: %s の adopt と更新が管理外の指示と工程の記録を保つ",
+  async (repository) => {
+    const agent = ".claude/agents/implementer.md";
+    const skill = ".claude/skills/review/SKILL.md";
+    const record = "docs/verification-record.md";
+    const prTemplate = ".github/pull_request_template.md";
+    const content = "# 利用者自身が管理する文書\n";
+    const dir = await adoptedApp(
+      (root) => {
+        for (const file of [
+          "README.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          agent,
+          skill,
+          record,
+          prTemplate,
+        ]) {
+          write(root, file, content);
+        }
+      },
+      true,
+      {
+        repository,
+        ais: ["claude", "codex"],
+        ...(repository === "local" ? { visibility: "private", check_location: "local" } : {}),
+      },
+    );
+
+    expect(readConfig(dir).roles).toMatchObject({
+      implementer: { claude: { tier: "standard" }, codex: { tier: "standard" } },
+    });
+    editConfig(dir, (doc) => {
+      doc.roles = { implementer: { claude: { model: "explicit-legacy" } } };
+    });
+    const s = updateSetup(dir);
+    expect((await runUpdate({ yes: true }, s.deps)).exitCode, s.err()).toBe(0);
+    expect(readConfig(dir).roles).toMatchObject({
+      implementer: { claude: { tier: "standard" }, codex: { tier: "standard" } },
+    });
+    for (const file of ["README.md", agent, skill, record, prTemplate]) {
+      expect(read(dir, file), file).toBe(content);
+      expect(readConfig(dir).managed_files).not.toHaveProperty([file]);
+    }
+    for (const file of ["AGENTS.md", "CLAUDE.md"]) {
+      expect(read(dir, file)).toContain(content);
+      expect(blockBody(read(dir, file))).toContain("roles は生成時の既定の記録");
+    }
+    expect(exists(dir, "docs/issues/_template.md")).toBe(false);
+  },
+);
+
+it.each(["github", "local"])(
   "F-27 #103 AC-2: %s の adopt と update が利用者の依存を保持する",
   async (repository) => {
     const oldPins = { hono: "4.13.12", zod: "4.6.5" };

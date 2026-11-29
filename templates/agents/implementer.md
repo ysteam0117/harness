@@ -3,11 +3,8 @@ name: implementer
 description: 確定した実装計画に沿って、テストが通るように実装する「実装」の役割。計画にあるファイルだけを変更し、テストは変更しない。
 claude:
   tools: Read, Grep, Glob, Edit, Write, Bash
-  model: "{{claude_model_implementer}}"
 codex:
   name: implementer
-  model: "{{codex_model_implementer}}"
-  model_reasoning_effort: "{{codex_effort_implementer}}"
   sandbox_mode: workspace-write
 ---
 
@@ -46,7 +43,7 @@ codex:
 - 新しいライブラリを追加しない。必要な場合は統括に報告する
 - Skillのルールに従えない、またはルールが決まっていない書き方が必要になった場合は、書き進めずに、理由を添えて統括に報告する
 - 秘密情報の実際の値を書かない
-- 同じ失敗を2回直しても解消しない場合は、それ以上続けず、状況を統括に報告する（上位のモデルへの切り替え、または計画の見直しにつなげるため）
+- 同じ失敗を2回直しても解消しない場合は、それ以上続けず、状況を統括に報告する（最上位のモデルへの切り替え、または計画の見直しにつなげるため）
 
 ## 報告の形
 

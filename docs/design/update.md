@@ -79,6 +79,7 @@ C-80 の優先規則は管理する指示・担当の定義・Skill の更新で
 - `harness_version` は新しく、`generated_on` は引き継ぎ、`updated_on` を足し、`mode` は `update`
 - `managed_files` は、実際に残る中身の指紋。残したファイルは、記録を変えない
 - `answers` に増えた回答、`accepted_warnings` に新しい承知、`versions` に増えた版を足す
+- `roles` は選んだ AI の段の既定を同梱のデータから作り直す。旧形式の `model`・`effort` を含んでいても、入力として利用せず読み取りを継続する。起動時の指定はプロジェクトのルールで管理する。工程表の新しいひな形は管理ファイルとして更新する。既存の工程記録や README はプロジェクトで管理する
 - `removed_files`：消したままにした管理ファイル。あるときだけ書く
 - 管理の対象でないパスが `managed_files`・`removed_files` に書かれていても、無視する（ファイルには触れず、結果の一覧で知らせる）
 
