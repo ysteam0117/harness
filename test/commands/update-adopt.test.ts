@@ -186,6 +186,53 @@ function outside(dir: string, rel: string): [Buffer, Buffer] {
 }
 
 it.each(["github", "local"])(
+  "C-80 C-61 F-27 #111 AC-3 AC-5: %s の adopt の更新で既存のルールと品質確認の範囲を保つ",
+  async (repository) => {
+    const rules = "docs/quality-policy.md";
+    const agent = ".claude/agents/quality-checker.md";
+    const custom = "# 品質確認\n\n既存の複数のコマンドで、API と画面を確認する。\n";
+    const taskAgent = "# 利用者の品質チェック担当\n";
+    const dir = await adoptedApp(
+      (root) => {
+        write(root, rules, custom);
+        write(root, agent, taskAgent);
+      },
+      true,
+      {
+        repository,
+        ...(repository === "local" ? { visibility: "private", check_location: "local" } : {}),
+      },
+    );
+    const before = outside(dir, "AGENTS.md");
+    const claudeBefore = outside(dir, "CLAUDE.md");
+    const update = updateSetup(dir);
+    expect((await runUpdate({ yes: true }, update.deps)).exitCode, update.err()).toBe(0);
+    expect(outside(dir, "AGENTS.md")).toEqual(before);
+    expect(outside(dir, "CLAUDE.md")).toEqual(claudeBefore);
+    const managed = blockBody(read(dir, "AGENTS.md"));
+    expect(managed).toContain(
+      "`AGENTS.md`・`CLAUDE.md` の印の外にある利用者の文章と、このプロジェクトの既存の文書をプロジェクト固有のルールとして",
+    );
+    expect(managed).toContain(
+      "adopt では既存の品質チェックのコマンドと Skill「テスト」の全体確認の範囲に従う",
+    );
+    expect(managed).not.toContain("docs/project-rules.md");
+    const testing = read(dir, SKILL);
+    expect(testing).toContain("既存のCIが実行する項目と対象コミットを確認する");
+    expect(testing).toContain("残る必須項目は手元で確認する");
+    expect(testing).toContain("補助CI（harness-check.yml）だけでは全体確認にならない");
+    expect(testing).toContain(
+      "全体確認では、このプロジェクトの既存の品質チェックのコマンドを使い、プロジェクト全体を検証する",
+    );
+    expect(testing).not.toContain("全体確認は、手元でもCIでも同じコマンド");
+    expect(read(dir, rules)).toBe(custom);
+    expect(read(dir, agent)).toBe(taskAgent);
+    expect(readConfig(dir).managed_files[agent]).toBeUndefined();
+    expect(exists(dir, `${agent}.harness-new`)).toBe(false);
+  },
+);
+
+it.each(["github", "local"])(
   "F-27 C-35 #109 AC-3: %s の adopt と update は既存の ADR 配置・文書・印の外を保つ",
   async (repository) => {
     const custom = "docs/decisions/0001-auth.md";

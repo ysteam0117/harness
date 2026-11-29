@@ -53,6 +53,10 @@ describe.each(cases)("C-61 #93 $name", ({ mode, repository, location }) => {
       expect(skill).toContain("変更した処理と影響を受ける処理");
       expect(skill).toContain("範囲を確実に限定できない場合は広げる");
       if (isAdopt) {
+        expect(skill).toContain(
+          "全体確認では、このプロジェクトの既存の品質チェックのコマンドを使い、プロジェクト全体を検証する",
+        );
+        expect(skill).not.toContain("全体確認は、手元でもCIでも同じコマンド");
         expect(skill).toContain("補助CI（harness-check.yml）だけでは全体確認にならない");
         expect(skill).toContain("既存のCIが実行する項目と対象コミットを確認する");
         expect(skill).toContain("確認できた項目だけCIの結果を使い、残る必須項目は手元で確認する");
@@ -61,6 +65,7 @@ describe.each(cases)("C-61 #93 $name", ({ mode, repository, location }) => {
         expect(skill).toContain("検証用DBの分離と接続先を確かめ");
         expect(skill).not.toContain("プロジェクト全体に対して品質チェックとテストを実行する");
       } else {
+        expect(skill).toContain("全体確認は、手元でもCIでも同じコマンド");
         expect(skill).toContain("npm test -- <対象>");
         expect(skill).toContain("pretest");
         expect(skill).toContain(
@@ -81,7 +86,6 @@ describe.each(cases)("C-61 #93 $name", ({ mode, repository, location }) => {
         }
       }
       expect(skill).not.toContain("品質チェックとテストは、手元とCIで共通の1つのコマンド");
-      expect(skill).toContain("全体確認は、手元でもCIでも同じコマンド");
       expect(skill).toContain("Lint・型・整形・通常のテスト・毎回のセキュリティ確認");
       expect(skill).toContain("CIでも開発環境と同じコンテナ・同じバージョンを使う");
     }

@@ -394,14 +394,14 @@ knowledge/
 
 | Skill | 含める共通仕様 | 主に読む役割 |
 | --- | --- | --- |
-| 実装の進め方 | [C-76](common/workflow.md#c-76)・[C-66](common/workflow.md#c-66)・[C-33](common/workflow.md#c-33)・[C-34](common/workflow.md#c-34)・[C-35](common/workflow.md#c-35)・[C-07](common/workflow.md#c-07)・[C-81](common/workflow.md#c-81) | 統括（要件定義・Issueへの分割・Issueの実装を始めるとき）、認証・アップロードの決定の記録や照合に関わる担当 |
+| 実装の進め方 | [C-76](common/workflow.md#c-76)・[C-66](common/workflow.md#c-66)・[C-33](common/workflow.md#c-33)・[C-34](common/workflow.md#c-34)・[C-35](common/workflow.md#c-35)・[C-07](common/workflow.md#c-07)・[C-80](common/workflow.md#c-80)・[C-81](common/workflow.md#c-81) | 統括（要件定義・Issueへの分割・Issueの実装を始めるとき）、認証・アップロードの決定の記録や照合に関わる担当 |
 | バックエンド | [C-03](common/backend.md#c-03)・[C-04](common/backend.md#c-04)・[C-10](common/backend.md#c-10)・[C-30](common/backend.md#c-30)・[C-31](common/backend.md#c-31)・[C-37](common/backend.md#c-37)・[C-64](common/backend.md#c-64)・[C-65](common/backend.md#c-65)・[C-74](common/backend.md#c-74)・[C-57](common/design-principles.md#c-57) | 計画・実装・コードレビュー |
 | フロントエンド | [C-06](common/frontend.md#c-06)・[C-43](common/frontend.md#c-43)〜[C-52](common/frontend.md#c-52)・[C-54](common/frontend.md#c-54)・[C-55](common/frontend.md#c-55)・[C-77](common/frontend.md#c-77)・[C-57](common/design-principles.md#c-57) | 計画・実装・コードレビュー |
 | テスト | [C-24](common/quality-test.md#c-24)〜[C-26](common/quality-test.md#c-26)・[C-69](common/quality-test.md#c-69)・[C-70](common/quality-test.md#c-70)・[C-60](common/quality-test.md#c-60)・[C-61](common/quality-test.md#c-61)・[C-79](common/quality-test.md#c-79)・[C-82](common/quality-test.md#c-82)・[C-52](common/frontend.md#c-52) | テスト・品質チェック（ほかの役割もテストを計画・作成・レビュー・検証するとき） |
 | セキュリティ | [C-09](common/security.md#c-09)・[C-12](common/security.md#c-12)〜[C-20](common/security.md#c-20)・[C-27](common/security.md#c-27)〜[C-29](common/security.md#c-29)・[C-58](common/security.md#c-58)・[C-59](common/security.md#c-59)・[C-63](common/security.md#c-63)・[C-72](common/security.md#c-72) | 計画・コードレビュー（影響大のとき） |
 | エラー応答・API | [C-15](common/error-response.md#c-15)・[C-71](common/error-response.md#c-71)・[C-73](common/error-response.md#c-73)・[C-31](common/backend.md#c-31) | 実装・コードレビュー |
 | 環境・デプロイ | [C-36](common/project-env.md#c-36)・[C-39](common/project-env.md#c-39)〜[C-41](common/project-env.md#c-41)・[C-08](common/workflow.md#c-08) | 統括（デプロイの承認を依頼するとき） |
-| レビュー | [C-33](common/workflow.md#c-33)と、レビューの実行方法（別のAIの実行時の注意等） | 計画レビュー・コードレビュー |
+| レビュー | [C-33](common/workflow.md#c-33)・[C-80](common/workflow.md#c-80)と、レビューの実行方法（別のAIの実行時の注意等） | 計画レビュー・コードレビュー |
 | 知見 | [F-18](#f-18)・[C-56](common/design-principles.md#c-56)と、該当する`knowledge/`の知見 | 全役割（判断に迷ったとき） |
 | 既存のプロジェクトへの導入 | [C-05](common/security.md#c-05)・[C-76](common/workflow.md#c-76) | 統括（導入の前。[F-29](#f-29)。ハーネスを使う人だけが読み、導入先には配らない） |
 
@@ -536,7 +536,7 @@ templates/profiles/
 | 初回に読み込むJavaScriptの量 | 圧縮後200KB以下（目安） | [C-60](common/quality-test.md#c-60)の知見（仮説） |
 
 - セキュリティの設定値と合格の基準は、いずれも最初の目安とする。実際のプロジェクトで使った結果をもとに、ハーネスの改善の提案（[C-78](common/workflow.md#c-78)）や知見の見直し（[F-18](#f-18)）で見直す
-- プロジェクトの事情で変える場合は、`docs/project-rules.md`に書く。緩める場合はADRに記録し、承認を得る（[C-80](common/workflow.md#c-80)）
+- プロジェクトの事情で変える場合は、`docs/project-rules.md` に書く。[C-80](common/workflow.md#c-80) に従い、C-80 が保護する項目は緩和の対象外とする。ほかの緩和は理由を ADR に記録し、利用者の承認を得る
 
 #### 試作で見つかった、道具の組み合わせの条件（2026-09-30、Issue #18）
 

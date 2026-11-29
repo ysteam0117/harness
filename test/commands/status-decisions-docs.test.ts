@@ -88,9 +88,11 @@ it("C-08 F-27 #109 AC-4: 0.10.0 と既存のプロジェクトへの反映方法
     "ひな形",
   ])
     expect(release).toContain(phrase);
-  expect(JSON.parse(read("package.json"))).toMatchObject({ version: "0.10.0" });
+  const currentRelease = read("CHANGELOG.md").match(/^## (\d+\.\d+\.\d+)$/m)?.[1];
+  expect(currentRelease).toBeDefined();
+  expect(JSON.parse(read("package.json"))).toMatchObject({ version: currentRelease });
   expect(JSON.parse(read("package-lock.json"))).toMatchObject({
-    version: "0.10.0",
-    packages: { "": { version: "0.10.0" } },
+    version: currentRelease,
+    packages: { "": { version: currentRelease } },
   });
 });

@@ -125,7 +125,7 @@
 | [C-77](common/frontend.md#c-77) | 操作した結果は、画面を再読み込みしなくても、そのページ全体にすぐ反映されるようにする | common/frontend.md |
 | [C-78](common/workflow.md#c-78) | 作業中に気づいたハーネスの改善点は、AIが自分で直さず、決まった形のIssueとして記録し、利用者が採用するかを判断する | common/workflow.md |
 | [C-79](common/quality-test.md#c-79) | 「壊そうとしても壊れないこと」を確かめるテスト（異常な入力・同時実行・障害・負荷・セキュリティ）を行う。カオステストは条件付きで検討する | common/quality-test.md |
-| [C-80](common/workflow.md#c-80) | プロジェクト固有のルールは`docs/project-rules.md`に書き、ハーネスのルールと分ける。迷ったらプロジェクト固有として始め、ほかのアプリでも通用すると分かったらハーネスへ提案する | common/workflow.md |
+| [C-80](common/workflow.md#c-80) | プロジェクト固有のルールを分けて記録する。委ねられた選択と守りを強める決まりを優先し、緩和には ADR と承認を求め、必須の守りを維持する | common/workflow.md |
 | [C-81](common/workflow.md#c-81) | 実装したコードの全体の構成と、機能ごとのファイルの役割・処理の流れを、設計書（`docs/design/`）に書く。コードは書き写さず、ファイル名・関数名で指し、実装したPRの中で更新する | common/workflow.md |
 | [C-83](common/workflow.md#c-83) | GitHubを使わない（手元のGitだけの）プロジェクトでは、Issueとレビューの記録をファイルで管理し、`main`の保護と品質チェックをGitのフックと取り込みのコマンドで行う | common/workflow.md |
 | [C-82](common/quality-test.md#c-82) | セキュリティのテストを、コードを見るテスト（毎回）・依存関係を見るテスト（毎回）・攻撃を試すテスト（リリース前、検証環境）・手動のペネトレーションテスト（条件付きで必須、検証環境）の4つで行う | common/quality-test.md |
