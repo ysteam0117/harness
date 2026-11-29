@@ -19,7 +19,7 @@
 | --- | --- |
 | AC-1 | 生成先に中身のあるフォルダがある場合は、エラーにして止める |
 | AC-2 | 生成が途中で失敗・中断した場合、生成先にファイルが残らない |
-| AC-3 | `.harness/config.yaml` に、回答・判定の結果・ハーネスのバージョン・役割とモデル・管理するファイルの指紋が記録される |
+| AC-3 | `.harness/config.yaml` に、回答・判定の結果・ハーネスのバージョン・役割ごとの段の既定・管理するファイルの指紋が記録される |
 | AC-4 | 同じ `--answers` で2回生成すると、同じ結果になる（スナップショットテスト） |
 
 実装を正とする。この設計書とコードが食い違ったときは、コードの動きを正として設計書を直す。
@@ -31,7 +31,7 @@
 | `src/generate/project.ts` | `buildProject`：生成するすべてのファイル（パス・中身・`managed`）をメモリ上で組み立てる。`isManagedPath`：管理するファイルの判定 |
 | `src/generate/values.ts` | `buildValues`：ひな形の `{{名前}}` に入れる値を決める |
 | `src/generate/judgment.ts` | `judge`：F-26 の判定（ASVS のレベル・有効にするルール・ペネトレーションテストの要否） |
-| `src/generate/roles.ts` | `loadRoleModels`・`rolesFor`：役割ごとのモデル（選んだAIの分だけ） |
+| `src/generate/roles.ts` | `loadRoleModels`・`rolesFor`：役割ごとの段（選んだ AI の分だけ） |
 | `src/generate/knowledge.ts` | `selectKnowledge`・`knowledgeIndexRows`：写す知見の選択と、Skill「知見」の表の行 |
 | `src/generate/package-json.ts` | `buildPackageJson`：生成するプロジェクトの `package.json` |
 | `src/generate/config.ts` | `buildConfigText`・`fingerprint`・`localDay`・`harnessVersion`・`CONFIG_PATH`：`.harness/config.yaml` |
@@ -43,7 +43,7 @@
 | `src/generate/wrangler.ts` | `buildWranglerJsonc`：`wrangler.jsonc` の組み立て（#56。[skeleton.md](skeleton.md)） |
 | `src/commands/create.ts` | 確認の後の生成（`generate`）：`buildProject` → `writeProject`、SIGINT の登録、終了コード、次の手順の表示 |
 | `data/template-values.yaml` | 回答の条件で決まるテンプレートの値。リポジトリの置き場所（`repository`）で変わる手順の文も、ここで入れ替える（[local-git.md](local-git.md)）。値の中の `{{名前}}` は、ほかの値で1段だけ展開する（`expandReferences`） |
-| `data/role-models.yaml` | 役割ごとのモデルの初期値（C-66 の表） |
+| `data/role-models.yaml` | 役割ごとの段の既定（C-66 の表） |
 | `data/env-items.yaml` | 環境変数の項目の一覧（`docs/secrets.md` の表。`.env.example` も同じ一覧から `buildEnvExample`（`values.ts`）が作る。項目ごとの `example` が `.env.example` の値） |
 | `data/knowledge-selection.yaml` | 知見のファイルと、写す条件の対応 |
 | `data/runtimes.yaml` | Node.js の検証済みの版に加えて、`compatibility_date` を持つ |
@@ -107,7 +107,7 @@ flowchart TD
 | `secrets_table` | `data/env-items.yaml` の項目のうち、回答の条件に合うものの表の行。項目の値は説明だけで、実際の値は書かない |
 | `compatibility_date`・`postgres_image_tag` | `data/runtimes.yaml` |
 | `terraform_version`・`terraform_cloudflare_version` | `data/runtimes.yaml`（`terraform_version`・`terraform_cloudflare_provider`）。確かめ方は [e2e-iac.md](e2e-iac.md) |
-| `claude_model_<役割>`・`codex_model_<役割>`・`codex_effort_<役割>` | `data/role-models.yaml`。選んだAIの分だけ値を持つ（Codex だけのときは Claude の値を求めない） |
+| `model_selection_rule` | C-66 と C-80 のモデルの選び方。両 AI の統括・担当・共通のレビュー依頼で使う |
 
 `data/template-values.yaml` の書き方は、名前に文字列を書く（常に同じ）か、`- when: {...}` と `value:` の並び（上から順に見て、最初に合うものを使う）である。条件は #32 のルールの `answer` 条件と同じ（`equals`・`in`・`notEquals`）。どの条件にも合わない値は、「最後に `when` のない行を書いてください」というエラーにする。データの書き間違い（知らない項目・知らない質問の id）も、場所を示して `GenerateError` にする。
 
@@ -124,13 +124,11 @@ when: { all: [{ answer: database, equals: d1 }, { answer: auth, notEquals: none 
 - `parseWhen`・`whenMatches` を通るすべての `when` で使える：`data/template-values.yaml`・`data/env-items.yaml`・`data/knowledge-selection.yaml`・`data/profile-selection.yaml`（`src/versions/profile-selection.ts` も `parseWhen`・`whenMatches` を使う）、`profile.yaml` の `files_when`・`wrangler_when`・`package_json_when`
 - 対象外：`profile.yaml` の `packages_when`（旧形式 `{ database: postgresql }`。`src/versions/targets.ts` が独自に判定する）と `data/consistency-rules.yaml`（`all`・`any` に `answer`・`fact` を並べる独自の形）。認証の依存パッケージは、`auth/*` プロファイルの `packages` に置くため、`packages_when` に `all` は要らない
 
-### 役割とモデル（`data/role-models.yaml`）
+### 役割の段（`data/role-models.yaml`）
 
-C-66 の表の初期値を持つ。Claude Code が主の場合の列（別名：`opus`・`sonnet`）と、Codex が主の場合の列（モデル名と推論の強さ）の2つ。統括（`orchestrator`）は会話そのもののモデルのため、Claude Code の分だけ持つ。モデルは変わるので、プロジェクトごとに `.harness/config.yaml` とエージェントの定義の両方で変えられる。
+C-66 の9役の既定を `light`・`standard`・`top` で持つ。同梱のデータにある役割・AI・段を厳密に検証し、利用者が選んだ AI の値だけを `.harness/config.yaml` に記録する。Codex の統括の記録は #60 で扱う。
 
-### Codex のモデル名の確かめ方
-
-Codex のモデル名は、設定（`model = "..."`）にそのまま書ける名前でなければならない。`data/role-models.yaml` の値は、手元の Codex（`codex-cli`）のモデルの一覧（`~/.codex/models_cache.json`）で、実際に指定できる名前を確かめて書いている（確かめた日と版はファイルの冒頭のコメントにある）。モデルを入れ替えるときも同じ手順で確かめる。確かめられない場合は、推測で書かずに止めて報告する。
+生成・導入・更新ではモデルの一覧や利用枠を照会しない。具体的なモデルと推論レベルは C-66 と C-80 に従って起動時に確かめる。
 
 ### `compatibility_date` の確かめ方
 
@@ -220,7 +218,7 @@ F-18 により、知見は選んだ技術に**関係するものだけ**を写�
 | `accepted_warnings` | 承知した警告の `id`・`message`・`reason` |
 | `judgment` | `asvs_level`・`pentest_required`・`undecided`・`enabled_rules` |
 | `versions` | 採用した版（`name`・`version`・`reason`・`surveyed_on`・`latest_stable`・`verified`） |
-| `roles` | 役割ごとの `claude.model`・`codex.model`・`codex.effort`（選んだAIの分だけ） |
+| `roles` | 役割ごとの `claude.tier`・`codex.tier`（選んだ AI の分だけ）。利用者の起動時の指定はプロジェクト固有のルールに置く |
 | `managed_files` | ハーネスが管理するファイルのパス → 指紋（パスの昇順） |
 
 - 指紋（`fingerprint`）は、**改行を LF にそろえた中身の sha256**（16進・小文字）。OS が違っても同じ値になる
@@ -431,7 +429,7 @@ Spring Boot の構成（#40）を足せるよう、Hono（Workers）のための
 | --- | --- |
 | AC-1 | `test/generate/write.test.ts`：中身のあるフォルダ・同じ名前のファイルでエラー（何も書かず、既存の中身が変わらない）、空のフォルダなら生成できる、出力先の外へ出るパスの拒否。`test/commands/create.test.ts`：create から見ても同じ |
 | AC-2 | `write.test.ts`：3つ目の書き込みの失敗・最後の書き込みの失敗で、生成先も一時的な場所も残らない。一時的な場所を消せないときは場所を示すエラー。`create.test.ts`：生成の途中の失敗 |
-| AC-3 | `test/generate/project.test.ts`：`config.yaml` を YAML として読み、各キーを確かめる。`managed_files` の指紋が実際の sha256 と一致し、プロジェクトのものを含まない。`roles` は選んだAIの分だけ。秘密情報が入らないこと |
+| AC-3 | `test/generate/project.test.ts`：`config.yaml` を YAML として読み、各キーを確かめる。`managed_files` の指紋が実際の sha256 と一致し、プロジェクトのものを含まない。`roles` は選んだ AI の段だけ。#113 のテストは不正な同梱データ、旧管理記録との互換性、全8役に固定モデルが無いことを確かめる。秘密情報が入らないこと |
 | AC-4 | `project.test.ts`：同じ入力で2回組み立てて同じ結果。違うのは `generated_on` だけ。スナップショット（ファイルの一覧と指紋。`__snapshots__/`）。`create.test.ts`：同じ `--answers` で2回生成して同じ結果 |
 | R1：移動の安全 | `write.test.ts`：確かめた後に別のファイルが置かれる・生成先がリンク・書いている間にリンクに置き換えられる・`mkdir` の `EEXIST`・`rmdir` だけで消す・再試行（`EPERM`・`EBUSY`）と上限・項目の移動の途中の失敗 |
 | R2：中断 | `write.test.ts`：書き込みの途中・移動の再試行の途中・`rmdir` の最中・項目の移動の途中・最後の項目の移動の直後・空になった一時的な場所の `rmdir` の最中に要求を立てる。`create.test.ts`：`process.emit("SIGINT")` による中断。実際の CLI は、子のプロセスで起動して SIGINT を送る（Windows では SIGINT の送信が難しいため飛ばし、プロセス内のテストで代える） |

@@ -5,7 +5,6 @@ import { isPlainObject, readDataYaml } from "./data.js";
 import { GenerateError } from "./errors.js";
 import { judge, type Judgment } from "./judgment.js";
 import { knowledgeIndexRows, selectKnowledge, type KnowledgeEntry } from "./knowledge.js";
-import { rolesFor } from "./roles.js";
 
 export interface BuildValuesInput {
   /** 完全な回答（自動で決まる値・未定を含む） */
@@ -322,9 +321,9 @@ function expandReferences(values: Record<string, string>, names: string[]): void
 
 /**
  * ひな形（templates/）の {{名前}} に入れる値を決める。名前 → 値。
- * 回答の条件で決まるものは data/template-values.yaml・env-items.yaml・role-models.yaml・runtimes.yaml に置き、
+ * 回答の条件で決まるものは data/template-values.yaml・env-items.yaml・runtimes.yaml に置き、
  * データに書けないもの（判定・表示の名前・知見の一覧）だけを計算する。
- * 役割とモデルは、選んだAIの分だけ持つ。
+ * 役割の段は rolesFor が管理記録用に組み立てる。モデルや推論レベルの差し込み値は作らない。
  */
 export function buildValues(input: BuildValuesInput): Record<string, string> {
   const { answers } = input;
@@ -361,13 +360,6 @@ export function buildValues(input: BuildValuesInput): Record<string, string> {
 
   expandReferences(values, Object.keys(loadDefinitions()));
 
-  for (const [role, model] of Object.entries(rolesFor(answers.ais))) {
-    if (model.claude) values[`claude_model_${role}`] = model.claude.model;
-    if (model.codex) {
-      values[`codex_model_${role}`] = model.codex.model;
-      values[`codex_effort_${role}`] = model.codex.effort;
-    }
-  }
   return values;
 }
 

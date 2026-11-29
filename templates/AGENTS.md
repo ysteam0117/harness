@@ -170,6 +170,8 @@ Issue 1件を、役割に分けて進める。詳しくはSkill「実装の進�
 
 {{project_rules_priority_rule}}統括は、該当する操作を保留した理由を利用者に確認する。
 
+{{model_selection_rule}}
+
 {{project_rules_section}}
 
 ## ハーネスの改善の提案

@@ -10,14 +10,14 @@
 - 利用量の上限に達したときに、待機と再開を、重複や取りこぼしなく行えるようにする
 - 連携を選ばない場合の生成物と、Orcaが入っていない環境での動作は変えない
 
-範囲外：上限に達する前の主担当の交代（#8）、Orcaの自動実行（Automation。作らない）、AIでない制御処理（再開用のプログラム。#8の使用率の監視と合わせて検討する）。
+次の工程の候補選びは C-66 に従い、利用者が示す利用率を使う。自動取得・監視・交代予約、共通の引き継ぎ記録と手動交代の仕組み、その後の自動交代は #8 の範囲。#113 の Orca なしの手動手順はその仕組みまでの暫定。Orca Automation と AI でない再開処理はこの設計の対象外。
 
 ## ファイルと役割（予定）
 
 | 場所（案） | 役割 | 種類（[F-27](../requirements/functional.md#f-27)） | 担当のIssue |
 | --- | --- | --- | --- |
 | `data/consistency-rules.yaml` | 整合性チェック2件（`orca`が`none`で`orchestrator_ai`がある、`orchestrator_ai`が`ais`にない） | ハーネスのデータ | #60 |
-| `data/role-models.yaml`・`src/generate/roles.ts` | 統括にCodex側の割り当て（GPT-6 Sol（medium））を足す | ハーネスのデータ・コード | #60 |
+| `data/role-models.yaml`・`src/generate/roles.ts` | 統括に Codex 側の段の既定（通常は標準、要件定義・洗い出しは最上位）を足す | ハーネスのデータ・コード | #60 |
 | `src/questions/` | 質問`orca`・`orchestrator_ai`（モデルの質問は作らない） | ハーネスのコード | #60 |
 | `docs/orca/`の統括の指示 | 統括が従う手順（[F-30](../requirements/functional.md#f-30)の(c)(d)(e)(h)） | ハーネスが管理するもの | #62 |
 | `docs/orca/`の進行の記録のひな形 | 進捗・完了条件・未解決・次の作業・担当の識別情報（形式は#62） | プロジェクトのもの | #62 |
@@ -58,7 +58,7 @@ flowchart TD
 
 1. Orcaの機能の一覧（`runtime.capabilities`）で、使える機能を判定する。版の数字では判定せず、無い項目は「ない」として扱う
 2. 拠点は導入手順で利用者が選ぶ。Run を統括のセッションに結び付け、担当の配置は既定で `--worktree current` とする
-3. 担当は `worker-start` で起動する。`orchestration.worker-launch-preferences.v1` があるときだけ `roles` のモデルと推論の強さを渡す。拒否されたら省き、`launch.effective` を Issue に記録する
+3. 担当は `worker-start` で起動する。Orca の機能に `orchestration.worker-launch-preferences.v1` があり、起動先が対応する新規起動だけに、段に合う確認済みの具体値を `--model`・`--effort` で渡す。`--effort` は `--model` と組にし、`--terminal` による再利用には渡さない。設定の非対応と利用者の承認拒否を区別し、既定に任せる場合も段を確かめる。起動失敗・生存未確認は F-30(d)(e) に従い、実際のモデル・推論値（`launch.effective` 等）と未取得の理由を工程の記録に残す。
 4. 状況、質問、修正依頼と成果報告は下のメールの手順に従う
 5. `worker_done` による Orca の Task の決着を受け、統括は完了報告を検証して成果を受理する。`succeeded` で Orca の Task の依存は解除される。レビュー・検証のように受理を要する Task を後続 Task の `--deps` に入れない。後続 Task を事前に作らない。統括が成果を検証して受理し、必要な利用者の承認を得た後、初めて後続 Task を作る。`worker-start --spec` で作って起動するか、`task-create` の直後に起動する。
 6. 統括は再利用・保持・解放の扱いを F-30(d) に従って決める。続きの Task の受領表示は F-30(e) の進行の記録で扱う
@@ -93,17 +93,17 @@ flowchart TD
 | --- | --- | --- |
 | `answers.orca` | `none`／`use` | 省略時は`none` |
 | `answers.orchestrator_ai` | `claude`／`codex` | `orca`が`use`のときだけ |
-| `roles.orchestrator` | AIとモデル（推論の強さ） | [C-66](../requirements/common/workflow.md#c-66)の初期値。利用者が変えられる |
+| `roles.orchestrator` | AI と段の既定 | [C-66](../requirements/common/workflow.md#c-66) の生成記録。実際のモデルと推論レベルは起動時に選ぶ |
 
 ## 受け入れ条件の対応
 
 | AC | 内容 | 満たす場所 |
 | --- | --- | --- |
 | AC-1 | 連携あり／なしの質問・生成物・記録の形式・導入手順。Automationなし | [F-30](../requirements/functional.md#f-30)の(a)、[F-21](../requirements/functional.md#f-21)、[F-27](../requirements/functional.md#f-27)、[F-29](../requirements/functional.md#f-29)、対話の質問順の2-1・2-2、生成するファイルの条件の表。本書の「ファイルと役割」「`.harness/config.yaml`の項目」 |
-| AC-2 | 統括AI・モデルの選択と、設定の生成からOrca起動までの手順 | [F-30](../requirements/functional.md#f-30)の(b)(c)と(a)の導入手順。本書の「処理の流れ」 |
+| AC-2 | 統括 AI と段の選択、設定の生成から実効のモデル確認までの手順 | [F-30](../requirements/functional.md#f-30)の(b)(c)と(a)の導入手順。本書の「処理の流れ」 |
 | AC-3 | Orcaがなくても使える | [F-30](../requirements/functional.md#f-30)の(f)。本書の「目的」「処理の流れ」 |
 | AC-4 | 要件合意→担当の起動→レビュー・修正→完了判定と、利用者確認の境界 | [F-30](../requirements/functional.md#f-30)の(d)(h)。[C-76](../requirements/common/workflow.md#c-76)の参照 |
-| AC-5 | 統括・担当の利用上限時の待機・重複起動の防止・再開・非対応時の案内 | [F-30](../requirements/functional.md#f-30)の(e)。[C-66](../requirements/common/workflow.md#c-66)の「Claude Codeが使えないとき」の注記。本書の「利用量の上限に達したとき」 |
+| AC-5 | 統括・担当の利用上限時の待機・重複起動の防止・再開・非対応時の案内 | [F-30](../requirements/functional.md#f-30)の(e)。[C-66](../requirements/common/workflow.md#c-66)の「利用枠と引き継ぎ」の注記。本書の「利用量の上限に達したとき」 |
 | AC-6 | 統括のCodex側の食い違いの解消と、決定の記録 | [F-30](../requirements/functional.md#f-30)の(b)(g)、[C-66](../requirements/common/workflow.md#c-66)の注記。データとコードは#60 |
 | AC-7 | F-21の更新箇所の洗い出し | 下の「F-21の更新が必要な箇所」 |
 
@@ -111,7 +111,7 @@ flowchart TD
 
 | Issue | 範囲 |
 | --- | --- |
-| #60 | 質問`orca`・`orchestrator_ai`、`data/role-models.yaml`の統括にcodexを足す、`src/generate/roles.ts`の該当部分とコメント、整合性チェック2件、`generation.md`。モデルの質問は作らない |
+| #60 | 質問`orca`・`orchestrator_ai`、`data/role-models.yaml` の統括に Codex の段を足す、`src/generate/roles.ts`の該当部分とコメント、整合性チェック2件、`generation.md`。モデルの質問は作らない |
 | #61 | `orca`を`none`に戻したときの知らせ、`status`の項目、`update`・`adopt`の対応 |
 | #62 | 統括の指示と進行の記録のひな形、進行の記録の形式、Skillを足す場合の表と`SKILL_FOLDERS`、C-66・C-76の参照の写し、信頼境界（仮）、再開できない場面の表、チャットの担当は自動継続を前提にしない |
 | #63 | `capabilities`での判定、読み取りだけの環境確認、「Primary」と外部ウィンドウの実機の確認、Orcaが未導入のときの扱い |
@@ -137,7 +137,7 @@ flowchart TD
 | 1 | 機能の有無は`capabilities`の識別子で判定する | F-30の(c)（起動時のモデル）。本書の「統括の動き」1。確認の実装は#63 |
 | 2 | 環境確認は読み取りだけ。連携なしでは`orca`を呼ばない | F-30の(a)の導入手順3、(c)の「環境の確認」 |
 | 3 | 生成は起動するコマンドを呼ばない | F-30の(c)の「生成と起動」。本書の「生成」 |
-| 4 | モデルと推論の強さは、利用者が決めたときだけ渡す。固定で入れるかは#59で決める | F-30の(c)の「担当の起動時のモデル」（機能があるときだけ渡す。利用者の決定） |
+| 4 | 対応する新規起動に確認済みのモデルと推論レベルを渡し、実効値を記録する | F-30の(c)の「担当の起動時のモデル」（C-66 の工程別の段と、起動先で確認した具体値を使う） |
 | 5 | 統括の指示は、標準の流れとTaskの5項目に合わせる | F-30の(c)(d)。本書の「統括の動き」 |
 | 6 | 担当を止める・やり直すのは、`exited` か成果の受理のときだけとする。`unverifiable`・タイムアウト・無応答のときは待つか調べるだけで、止めない・やり直さない・重複して起動しない。明示的な取り消し・放棄と起動失敗の復旧は F-30(d) に従う | F-30の(d)・(e) |
 | 7 | 別のworktreeには、コミット済みの内容とspecだけが渡ると仮定する | F-30の(c)の「別のworktreeへの要件の渡し方」。open-itemsに記載 |
@@ -163,7 +163,7 @@ flowchart TD
 | 9 | 手動の再開は、記録を読み、所有と状態を確かめてから。二重に依頼しない | F-30の(e)の手動の再開の前提 |
 | 10 | 上限の回避・追加料金・別のアカウント・クレジットの消費はしない | F-30の(e)の「しないこと」 |
 | 11 | 設定を生成物で書き換えない | F-30の(e)の「しないこと」（`autoContinueAtUsageLimit`） |
-| 12 | 使用率の取得は#8の入力。#7は上限に達した後 | F-30の冒頭の範囲外、(e)の最後。本書の「目的」 |
+| 12 | 利用者が示す使用率による候補選びは C-66。自動取得・監視と交代は #8、上限到達時の待機・復旧は #7 | F-30の冒頭の範囲外、(e)の最後。本書の「目的」 |
 
 ## 未確認の事項
 

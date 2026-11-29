@@ -87,6 +87,7 @@ export function fakeValues(): Record<string, string> {
     values[`codex_effort_${role}`] = "medium";
   }
   const others = [
+    "model_selection_rule",
     "pentest_requirement",
     "transaction_notes",
     "secrets_table",

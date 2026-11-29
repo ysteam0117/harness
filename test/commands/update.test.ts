@@ -40,6 +40,90 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it.each([
+  {
+    repository: "github",
+    check_location: "github_actions",
+    template: ".github/pull_request_template.md",
+  },
+  { repository: "local", check_location: "local", template: "docs/issues/_template.md" },
+])(
+  "F-20 F-27 C-66 #113 AC-1 AC-3: $repository の旧記録を読み、段の既定と工程のひな形を更新する",
+  async ({ repository, check_location, template }) => {
+    const dir = await freshProject({
+      repository,
+      check_location,
+      ais: ["claude", "codex"],
+      ...(repository === "local" ? { visibility: "private" } : {}),
+    });
+    const agent = ".codex/agents/implementer.toml";
+    const rules = "docs/project-rules.md";
+    const record =
+      repository === "local" ? "docs/issues/999-record.md" : "docs/verification-record.md";
+    const readme = "# 利用者の README\n";
+    const localRules = "# 既存のモデルの向き\n";
+    const oldRecord = "既存の試行と検証の記録\n";
+    const oldAgent = 'name = "implementer"\nmodel = "old-model-test"\n';
+    const editedAgent = oldAgent + "# 利用者の追記\n";
+    simulateOldVersion(dir, template, "# 旧工程表\n");
+    simulateOldVersion(dir, agent, oldAgent);
+    write(dir, agent, editedAgent);
+    write(dir, rules, localRules);
+    write(dir, record, oldRecord);
+    write(dir, "README.md", readme);
+    editConfig(dir, (doc) => {
+      doc.harness_version = "0.11.0";
+      doc.roles = {
+        orchestrator: { claude: { model: "legacy-main-test" } },
+        implementer: { codex: { model: "legacy-edited-test", effort: "high", tier: "top" } },
+      };
+    });
+    const oldConfig = read(dir, ".harness/config.yaml");
+    const status = await runStatus(
+      {},
+      {
+        cwd: dir,
+        homeDirectory: () => dir,
+        stdout: () => undefined,
+        stderr: () => undefined,
+        repository: () => undefined,
+        fetch: async () => new Response(null, { status: 404 }),
+      },
+    );
+    expect(status.exitCode).toBe(0);
+    expect(read(dir, ".harness/config.yaml")).toBe(oldConfig);
+
+    const interactive = updateSetup(
+      dir,
+      { [`update_conflict:${agent}`]: ["keep"] },
+      { interactive: true },
+    );
+    expect((await runUpdate({}, interactive.deps)).exitCode, interactive.err()).toBe(0);
+    expect(interactive.prompter.notes.find((note) => note.startsWith(`差分：${agent}`))).toContain(
+      "old-model-test",
+    );
+    expect(read(dir, template)).toContain("| 担当 | 段 | 指定値 | 実効値 | 試行 |");
+    expect(readConfig(dir).managed_files[template]).toBe(fingerprint(read(dir, template)));
+
+    const automatic = updateSetup(dir);
+    expect((await runUpdate({ yes: true }, automatic.deps)).exitCode, automatic.err()).toBe(0);
+    expect(read(dir, agent)).toBe(editedAgent);
+    const newAgent = read(dir, `${agent}.harness-new`);
+    expect(newAgent).not.toMatch(/^model(?:_reasoning_effort)?\s*=/m);
+    expect(newAgent).toContain("工程とモデルの選び方");
+    expect(readConfig(dir)).toMatchObject({
+      roles: {
+        orchestrator: { claude: { tier: "standard" } },
+        implementer: { claude: { tier: "standard" }, codex: { tier: "standard" } },
+      },
+    });
+    expect(read(dir, ".harness/config.yaml")).not.toContain("legacy-edited-test");
+    expect(read(dir, rules)).toBe(localRules);
+    expect(read(dir, record)).toBe(oldRecord);
+    expect(read(dir, "README.md")).toBe(readme);
+  },
+);
+
 it("C-75 #99 AC-2: create の管理文を更新し、競合は差分と .harness-new で扱う", async () => {
   const dir = await freshProject();
   const old = "# 古い作業ルール\n";

@@ -523,7 +523,7 @@ describe("#31 AC-3: 実際の templates/ での出力", () => {
     expect(paths(l).some((p) => p.startsWith(".codex/") || p.startsWith(".agents/"))).toBe(false);
   });
 
-  it("#31 AC-3: 全エージェントで、選んだAIのモデルの値が文字列として一致する", () => {
+  it("F-20 C-66 #113 AC-1: 同梱の全8役はモデルと推論値を固定せず名前・説明・権限を保つ", () => {
     const files = buildAiOutputs({
       templatesDir: realTemplatesDir,
       ais: ["claude", "codex"],
@@ -534,7 +534,9 @@ describe("#31 AC-3: 実際の templates/ での出力", () => {
       const role = codexName;
       expect(AGENT_ROLES).toContain(role);
       const { head } = splitFrontmatter(byPath(files, `.claude/agents/${file}.md`));
-      expect(head["model"], file).toBe(`claude-model-${role}-test`);
+      expect(head, file).not.toHaveProperty("model");
+      expect(head, file).not.toHaveProperty("model_reasoning_effort");
+      expect(typeof head["description"], file).toBe("string");
       expect(head["name"], file).toBe(file);
       expect(Object.keys(head), file).not.toContain("codex");
       expect(Object.keys(head), file).not.toContain("claude");
@@ -544,8 +546,8 @@ describe("#31 AC-3: 実際の templates/ での出力", () => {
         unknown
       >;
       expect(toml["name"], file).toBe(codexName);
-      expect(toml["model"], file).toBe(`codex-model-${role}-test`);
-      expect(toml["model_reasoning_effort"], file).toBe("medium");
+      expect(toml, file).not.toHaveProperty("model");
+      expect(toml, file).not.toHaveProperty("model_reasoning_effort");
       expect(["read-only", "workspace-write"], file).toContain(toml["sandbox_mode"]);
       expect(typeof toml["description"], file).toBe("string");
     }

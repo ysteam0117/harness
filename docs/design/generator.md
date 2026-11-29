@@ -101,11 +101,11 @@ flowchart TD
 
 ### エージェントのひな形
 
-- 冒頭（YAML）と本文に分ける。冒頭は差し込みの前に `yaml` で読む。引用符のない `{{...}}` は YAML では文字列にならないため、`templates/agents/*.md` の冒頭の値はすべて `"{{claude_model_planner}}"` のように引用符で囲む
+- 冒頭（YAML）と本文に分ける。冒頭は差し込みの前に `yaml` で読む。引用符のない `{{...}}` は YAML では文字列にならないため、`templates/agents/*.md` の冒頭の値はすべて `"{{agent_tool_list}}"` のように引用符で囲む
 - 冒頭の項目は `name`・`description`・`claude`・`codex` だけ。知らない項目はエラー
-- **選んだAIの値だけを求める**：`claude:` は Claude を選んだときだけ、`codex:` は Codex を選んだときだけ読んで差し込む。選んでいないAIの値（Codex だけのときの `claude_model_*` 等）は渡さなくてよい
-- Claude：`name`・`description` と `claude:` の中身（`tools`・`model`）だけの冒頭に作り直し、本文はそのまま。`codex:` は残さない
-- Codex：`name`・`description`（共通の項目から）・`model`・`model_reasoning_effort`・`sandbox_mode`（`codex:` から）と、`developer_instructions`（本文）。`codex:` の中に `name`（英数字・`-`・`_`）が必須で、出力のファイル名になる。`description`・`developer_instructions` は `codex:` の中に書けない
+- **選んだAIの値だけを求める**：`claude:` は Claude を選んだときだけ、`codex:` は Codex を選んだときだけ読んで差し込む。選んでいないAIの値は渡さなくてよい
+- Claude：`name`・`description` と `claude:` の中身（同梱のひな形では `tools`）だけの冒頭に作り直し、本文はそのまま。`codex:` は残さない
+- Codex：`name`・`description`（共通の項目から）・`sandbox_mode`（`codex:` から）と、`developer_instructions`（本文）。`codex:` の中に `name`（英数字・`-`・`_`）が必須で、出力のファイル名になる。`description`・`developer_instructions` は `codex:` の中に書けない。同梱の定義には `model`・`model_reasoning_effort` を置かない。従来のように明示した値がひな形にあれば描画する
 
 ### Codex の TOML の書き方
 

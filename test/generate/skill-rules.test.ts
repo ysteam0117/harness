@@ -89,7 +89,9 @@ describe("#4（旧 #41）Skill「レビュー」の Codex の呼び出し方", (
     const files = await generate({ ais: ["claude", "codex"] });
     for (const p of [".claude/skills/review/SKILL.md", ".agents/skills/review/SKILL.md"]) {
       const text = contentOf(files, p);
-      expect(text, p).toContain('codex exec -s read-only - < "<作業用フォルダ>/review-prompt.md"');
+      expect(text, p).toContain(
+        'codex exec -s read-only --model "<確認済みのモデルID>" - < "<作業用フォルダ>/review-prompt.md"',
+      );
       expect(text, p).not.toMatch(/codex review --(uncommitted|base)/);
       expect(text, p).toContain("Skill のルールへの違反");
       expect(text, p).toContain("結果は日本語で書くこと");

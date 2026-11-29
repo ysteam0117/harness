@@ -2,75 +2,72 @@ import type { Ai } from "./adapter.js";
 import { isPlainObject, readDataYaml } from "./data.js";
 import { GenerateError } from "./errors.js";
 
-export interface RoleModel {
-  claude?: { model: string };
-  codex?: { model: string; effort: string };
-}
+const TIERS = ["light", "standard", "top"] as const;
+type Tier = (typeof TIERS)[number];
+type TierDefault = { tier: Tier };
+
+export type RoleModel = Partial<Record<Ai, TierDefault>>;
 
 const DATA_FILE = "role-models.yaml";
-const EFFORTS = ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"];
-/** 統括は会話そのもののモデルのため、Claude Code の分だけ持つ */
+const DATA_PATH = `data/${DATA_FILE}`;
 const ORCHESTRATOR = "orchestrator";
+const ROLES = [
+  "orchestrator",
+  "planner",
+  "plan_reviewer",
+  "implementer",
+  "test_writer",
+  "code_reviewer",
+  "quality_checker",
+  "prototyper",
+  "doc_writer",
+] as const;
 
 let cached: Record<string, RoleModel> | undefined;
 
-function nonEmpty(value: unknown, where: string): string {
-  if (typeof value !== "string" || value === "") {
-    throw new GenerateError(`${where} は、空でない文字列で書いてください`);
-  }
-  return value;
+function isTier(value: unknown): value is Tier {
+  return TIERS.some((tier) => tier === value);
 }
 
-/** data/role-models.yaml（役割 → モデル）を読んで検証する。役割は書いた順 */
+function readTier(value: unknown, where: string): TierDefault {
+  if (!isPlainObject(value) || Object.keys(value).length !== 1 || !isTier(value["tier"])) {
+    throw new GenerateError(
+      where + "：tier に light・standard・top のいずれかだけを書いてください",
+    );
+  }
+  return { tier: value["tier"] };
+}
+
+/** 同梱データの役割と、許された AI ごとの段の形を検証する。 */
+export function parseRoleModels(doc: unknown): Record<string, RoleModel> {
+  if (!isPlainObject(doc) || Object.keys(doc).length !== 1 || !isPlainObject(doc["roles"])) {
+    throw new GenerateError(DATA_PATH + "：「roles: {役割: ...}」の形で書いてください");
+  }
+  const roles = doc["roles"];
+  for (const role of Object.keys(roles)) {
+    if (!ROLES.some((known) => known === role)) {
+      throw new GenerateError(DATA_PATH + "：知らない役割 " + role + " があります");
+    }
+  }
+
+  return Object.fromEntries(
+    ROLES.map((role) => {
+      const at = DATA_PATH + " の " + role;
+      const def = roles[role];
+      const ais: readonly Ai[] = role === ORCHESTRATOR ? ["claude"] : ["claude", "codex"];
+      if (!isPlainObject(def) || Object.keys(def).some((key) => !ais.some((ai) => ai === key))) {
+        throw new GenerateError(at + "：" + ais.join("・") + " の段だけを書いてください");
+      }
+      return [role, Object.fromEntries(ais.map((ai) => [ai, readTier(def[ai], at + "." + ai)]))];
+    }),
+  );
+}
+
 export function loadRoleModels(): Record<string, RoleModel> {
-  if (cached) return cached;
-  const doc = readDataYaml(DATA_FILE);
-  const roles = isPlainObject(doc) ? doc["roles"] : undefined;
-  if (!isPlainObject(roles)) {
-    throw new GenerateError(`data/${DATA_FILE}：「roles: {役割: ...}」の形で書いてください`);
-  }
-  const out: Record<string, RoleModel> = {};
-  for (const [role, def] of Object.entries(roles)) {
-    const at = `data/${DATA_FILE} の ${role}`;
-    if (!/^[a-z][a-z0-9_]*$/.test(role)) {
-      throw new GenerateError(`${at}：役割の名前は英小文字・数字・_ で書いてください`);
-    }
-    if (!isPlainObject(def)) throw new GenerateError(`${at}：「claude: ...」の形で書いてください`);
-    for (const key of Object.keys(def)) {
-      if (key !== "claude" && key !== "codex") {
-        throw new GenerateError(`${at}：知らない項目 ${key} があります（claude・codex だけ）`);
-      }
-    }
-    const model: RoleModel = {};
-    const claude = def["claude"];
-    if (!isPlainObject(claude)) {
-      throw new GenerateError(`${at}：claude の model を書いてください`);
-    }
-    model.claude = { model: nonEmpty(claude["model"], `${at} の claude.model`) };
-    const codex = def["codex"];
-    if (role === ORCHESTRATOR) {
-      if (codex !== undefined) {
-        throw new GenerateError(`${at}：統括は Codex の分を持ちません（codex を消してください）`);
-      }
-    } else {
-      if (!isPlainObject(codex)) {
-        throw new GenerateError(`${at}：codex の model と effort を書いてください`);
-      }
-      const effort = nonEmpty(codex["effort"], `${at} の codex.effort`);
-      if (!EFFORTS.includes(effort)) {
-        throw new GenerateError(
-          `${at}：codex.effort の ${effort} は使えません（${EFFORTS.join("・")}）`,
-        );
-      }
-      model.codex = { model: nonEmpty(codex["model"], `${at} の codex.model`), effort };
-    }
-    out[role] = model;
-  }
-  cached = out;
-  return out;
+  return (cached ??= parseRoleModels(readDataYaml(DATA_FILE)));
 }
 
-/** 選んだAIの分だけの、役割 → モデル。統括は Claude Code を選んだときだけ入る */
+/** 選んだ AI の段だけを生成時の既定として記録する。 */
 export function rolesFor(ais: readonly Ai[]): Record<string, RoleModel> {
   const out: Record<string, RoleModel> = {};
   for (const [role, def] of Object.entries(loadRoleModels())) {
